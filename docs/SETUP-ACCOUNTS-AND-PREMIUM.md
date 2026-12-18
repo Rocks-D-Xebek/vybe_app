@@ -54,7 +54,7 @@ Add to your server `config.php` (see `config.example.php`):
 'SUPABASE_SERVICE_KEY'      => '...service_role / secret key from Supabase → Settings → API...',
 'REVENUECAT_WEBHOOK_SECRET' => 'any long random password you make up',
 ```
-Check: https://vibenews.in/backend/vybe-invite?c=test shows the VYBE invite page.
+Invite links now use https://govybe.fit/invite?c=CODE (web/site/invite.html); vybe-invite.php is only a fallback for older app builds. Check: https://govybe.fit/invite?c=test shows the VYBE invite page.
 
 ---
 

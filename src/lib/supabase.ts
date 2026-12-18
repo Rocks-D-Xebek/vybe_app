@@ -37,4 +37,4 @@ export interface Quota {
   international_used: number; international_limit: number; login_streak: number;
 }
 
-export const INVITE_BASE = 'https://vibenews.in/backend/vybe-invite?c=';
+export const INVITE_BASE = 'https://govybe.fit/invite?c=';
