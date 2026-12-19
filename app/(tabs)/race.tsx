@@ -1,44 +1,25 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, Pressable, ImageBackground, Share, Alert } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, Text, ScrollView, Pressable, ImageBackground, Alert } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useTheme, FONT } from '../../src/theme/ThemeContext';
 import { useApp } from '../../src/store/AppStore';
-import { Logo, Avatar, Crown, Section } from '../../src/components/ui';
+import { Logo, Section } from '../../src/components/ui';
 import { Badge, PremiumLock } from '../../src/components/vybe';
 import { SocialRace } from '../../src/components/SocialRace';
 import { useAuth } from '../../src/store/Auth';
-import { PreviewBanner } from '../../src/components/PreviewBanner';
 import { GradientButton } from '../../src/components/GradientButton';
-import { IMG, AVATARS } from '../../src/lib/images';
+import { IMG } from '../../src/lib/images';
 import { CHALLENGES, challengeStatus } from '../../src/lib/challenges';
-
-// Global Race leaderboard is sample data until accounts launch (phase 2).
-const PODIUM = [
-  { rank: 2, name: 'Sara', time: '00:22:49', flag: '🇮🇳', avatar: AVATARS[0] },
-  { rank: 1, name: 'Kenji', time: '00:22:31', flag: '🇯🇵', avatar: AVATARS[1] },
-  { rank: 3, name: 'Maria', time: '00:23:10', flag: '🇺🇸', avatar: AVATARS[2] },
-];
-
-function untilSunday() {
-  const now = new Date(); const end = new Date(now);
-  end.setDate(now.getDate() + ((7 - now.getDay()) % 7)); end.setHours(23, 59, 59, 0);
-  const ms = Math.max(0, end.getTime() - now.getTime());
-  return { d: Math.floor(ms / 86400000), h: Math.floor(ms / 3600000) % 24, m: Math.floor(ms / 60000) % 60 };
-}
 
 export default function Race() {
   const { colors } = useTheme();
   const app = useApp();
   const insets = useSafeAreaInsets();
   const auth = useAuth();
-  const [left, setLeft] = useState(untilSunday());
-  const pad = (n: number) => String(n).padStart(2, '0');
-
-  useEffect(() => { const t = setInterval(() => setLeft(untilSunday()), 30000); return () => clearInterval(t); }, []);
 
   // Mark challenges complete as soon as the logs reach the target
   useEffect(() => {
@@ -128,71 +109,25 @@ export default function Race() {
           </View>
         </View>
 
-        {/* Global race */}
+        {/* Premium: race anyone. The weekly Global Race is not built yet, so it is not sold as a feature. */}
         <View>
-          <Section title="Global Race 🌍" />
-          {!auth.isPremium ? (
-            <View style={{ gap: 12 }}>
-              <ImageBackground source={IMG.raceHero} style={{ width: '100%', height: 150, borderRadius: 22, overflow: 'hidden' }} imageStyle={{ opacity: 0.55 }} resizeMode="cover">
-                <View style={{ flex: 1, padding: 16, justifyContent: 'center' }}>
-                  <Text style={{ fontFamily: FONT.marker, color: '#FFFFFF', fontSize: 28 }}>MOVE <Text style={{ color: colors.lime }}>DIFFERENT.</Text></Text>
-                </View>
-              </ImageBackground>
+          <Section title="Race the world 🌍" />
+          <View style={{ gap: 12 }}>
+            <ImageBackground source={IMG.raceHero} style={{ width: '100%', height: 150, borderRadius: 22, overflow: 'hidden', backgroundColor: '#07070B' }} imageStyle={{ opacity: 0.55 }} resizeMode="cover">
+              <View style={{ flex: 1, padding: 16, justifyContent: 'center' }}>
+                <Text style={{ fontFamily: FONT.marker, color: '#FFFFFF', fontSize: 28 }}>MOVE <Text style={{ color: '#C8FF00' }}>DIFFERENT.</Text></Text>
+              </View>
+            </ImageBackground>
+            {auth.isPremium ? (
+              <GradientButton title="Challenge someone anywhere" icon="arrow-forward"
+                onPress={() => router.push(auth.session ? { pathname: '/challenge/new', params: { random: '1' } } : '/login')} />
+            ) : (
               <PremiumLock title="Race the world"
-                text="Join the weekly Global Race, challenge anyone in any country, create group challenges and run unlimited battles."
+                text="Challenge anyone in any country, create group challenges and run unlimited battles."
                 onUnlock={() => router.push('/premium')} />
-            </View>
-          ) : (
-            <View style={{ gap: 14 }}>
-              <PreviewBanner text="Global Race goes live with accounts. Runners below are sample data." />
-              <View style={{ borderRadius: 24, overflow: 'hidden', borderWidth: 1.5, borderColor: '#FFC83D' }}>
-                <ImageBackground source={IMG.raceHero} style={{ width: '100%', height: 220 }} resizeMode="cover">
-                  <LinearGradient colors={['rgba(7,7,11,0.95)', 'rgba(7,7,11,0.4)', 'transparent']} start={{ x: 0, y: 0.5 }} end={{ x: 0.9, y: 0.5 }}
-                    style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-                  <View style={{ padding: 18, flex: 1 }}>
-                    <Text style={{ fontFamily: FONT.marker, color: '#FFFFFF', fontSize: 18 }}>GLOBAL RACE</Text>
-                    <Text style={{ fontFamily: FONT.marker, color: colors.lime, fontSize: 32, lineHeight: 36 }}>MOVE{'\n'}DIFFERENT.</Text>
-                    <View style={{ flex: 1 }} />
-                    <View style={{ alignSelf: 'flex-end', backgroundColor: 'rgba(7,7,11,0.85)', borderRadius: 14, padding: 10 }}>
-                      <Text style={{ color: '#CFCFDA', fontSize: 11, textAlign: 'center' }}>Race ends in</Text>
-                      <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '900' }}>{pad(left.d)} : {pad(left.h)} : {pad(left.m)}</Text>
-                    </View>
-                  </View>
-                </ImageBackground>
-                <View style={{ backgroundColor: colors.surface, padding: 14, flexDirection: 'row', gap: 10 }}>
-                  <View style={{ flex: 1 }}>
-                    <GradientButton title="Join Global Race" icon="arrow-forward" onPress={() => Alert.alert('Almost there', 'Global Race registration opens with accounts.')} />
-                  </View>
-                  <Pressable onPress={() => Share.share({ message: 'Race me on VYBE. Move different. 🏁' })}
-                    style={{ width: 56, borderRadius: 18, borderWidth: 1.5, borderColor: colors.purple, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name="share-social" size={22} color={colors.purple} />
-                  </Pressable>
-                </View>
-              </View>
-              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 8 }}>
-                {PODIUM.map(p => {
-                  const first = p.rank === 1;
-                  const ring = first ? '#FFC83D' : p.rank === 2 ? colors.cyan : colors.magenta;
-                  return (
-                    <View key={p.rank} style={{ flex: 1, alignItems: 'center', backgroundColor: colors.surface, borderRadius: 20, paddingTop: first ? 14 : 10,
-                      paddingBottom: 14, borderWidth: first ? 2 : 1, borderColor: first ? '#FFC83D' : colors.border, marginBottom: first ? 18 : 0 }}>
-                      {first && <View style={{ position: 'absolute', top: -20 }}><Crown size={34} color="#FFC83D" /></View>}
-                      <View>
-                        <Avatar source={p.avatar} size={first ? 70 : 56} ring={ring} />
-                        <View style={{ position: 'absolute', top: -6, right: -6, width: 24, height: 24, borderRadius: 12, backgroundColor: ring,
-                          alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surface }}>
-                          <Text style={{ color: '#07070B', fontWeight: '900', fontSize: 12 }}>{p.rank}</Text>
-                        </View>
-                      </View>
-                      <Text style={{ color: colors.text, fontWeight: '900', marginTop: 8 }}>{p.name}</Text>
-                      <Text style={{ color: first ? '#FFC83D' : colors.text, fontWeight: '800', fontSize: 13 }}>{p.time}</Text>
-                      <Text style={{ fontSize: 18 }}>{p.flag}</Text>
-                    </View>
-                  );
-                })}
-              </View>
-            </View>
-          )}
+            )}
+            <Text style={{ color: colors.sub, fontSize: 12, textAlign: 'center' }}>Weekly Global Race: coming in a later update.</Text>
+          </View>
         </View>
       </View>
     </ScrollView>

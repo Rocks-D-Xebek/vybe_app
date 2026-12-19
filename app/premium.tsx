@@ -16,7 +16,6 @@ const PERKS: [string, string, string][] = [
   ['earth', 'Challenge anyone, anywhere', 'Not just friends: any VYBE user in any country'],
   ['account-group', 'Group battles', 'Squad challenges of any size; invite free friends as guests'],
   ['infinity', 'Unlimited challenges', 'No monthly national or international limits'],
-  ['trophy', 'Global Race', 'Weekly worldwide races and leaderboards'],
   ['crown', 'Gold crown', 'Stand out on every leaderboard'],
 ];
 

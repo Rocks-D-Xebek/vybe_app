@@ -29,17 +29,18 @@ export function Bolt({ size = 20, color }: { size?: number; color?: string }) {
 }
 
 /* ---------- Logo ---------- */
-export function Logo({ size = 34, tagline = true }: { size?: number; tagline?: boolean }) {
+/** onDark: for screens with a dark photo behind the logo, whatever the phone's theme is. */
+export function Logo({ size = 34, tagline = true, onDark }: { size?: number; tagline?: boolean; onDark?: boolean }) {
   const { colors } = useTheme();
   return (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-        <Text style={{ fontFamily: FONT.marker, fontSize: size, color: colors.text, lineHeight: size * 1.15,
+        <Text style={{ fontFamily: FONT.marker, fontSize: size, color: onDark ? '#FFFFFF' : colors.text, lineHeight: size * 1.15,
           textShadowColor: colors.purple, textShadowRadius: 10, textShadowOffset: { width: 2, height: 2 } }}>VYBE</Text>
-        <View style={{ marginLeft: 2, marginTop: -2, transform: [{ rotate: '18deg' }] }}><Crown size={size * 0.45} /></View>
+        <View style={{ marginLeft: 2, marginTop: -2, transform: [{ rotate: '18deg' }] }}><Crown size={size * 0.45} color={onDark ? '#C8FF00' : undefined} /></View>
       </View>
       {tagline && (
-        <Text style={{ fontFamily: FONT.marker, color: colors.lime, fontSize: size * 0.36, marginTop: -size * 0.18,
+        <Text style={{ fontFamily: FONT.marker, color: onDark ? '#C8FF00' : colors.lime, fontSize: size * 0.36, marginTop: -size * 0.18,
           transform: [{ rotate: '-4deg' }] }}>Move different.</Text>
       )}
     </View>

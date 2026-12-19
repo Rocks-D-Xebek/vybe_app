@@ -6,6 +6,7 @@ import { useTheme } from '../src/theme/ThemeContext';
 import { useAuth } from '../src/store/Auth';
 import { INVITE_BASE } from '../src/lib/supabase';
 import { ScreenHeader, Avatar } from '../src/components/ui';
+import { UserMenu } from '../src/components/UserMenu';
 import { searchUsers, loadFriends, sendFriendRequest, respondFriend, removeFriend, avatarSource, flagOf, PublicProfile, FriendLists } from '../src/lib/social';
 
 export default function Friends() {
@@ -48,14 +49,16 @@ export default function Friends() {
   const isFriend = (id: string) => lists.friends.some(f => f.id === id);
   const isPending = (id: string) => lists.outgoing.some(f => f.id === id);
 
-  const Row = ({ p, right }: { p: PublicProfile; right?: React.ReactNode }) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
+  const row = (p: PublicProfile, right?: React.ReactNode) => (
+    <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
       <Avatar source={avatarSource(p.avatar)} name={p.display_name} size={44} ring={p.is_premium ? '#FFC83D' : colors.purple} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: colors.text, fontWeight: '800' }}>{p.display_name} {p.is_premium ? '👑' : ''}</Text>
         <Text style={{ color: colors.sub, fontSize: 12 }}>@{p.username} · {p.city ?? '—'} {flagOf(p.country)} · {p.xp} XP</Text>
       </View>
       {right}
+      <UserMenu id={p.id} name={p.display_name} onChanged={() => { load(); searchUsers(q).then(setResults).catch(() => {}); }}
+        onUnfriend={isFriend(p.id) ? () => removeFriend(me!, p.id) : undefined} />
     </View>
   );
 
@@ -88,16 +91,15 @@ export default function Friends() {
         </View>
         {results.filter(r => r.id !== me).length > 0 && (
           <View style={card(colors)}>
-            {results.filter(r => r.id !== me).map(p => (
-              <Row key={p.id} p={p} right={isFriend(p.id) ? <Text style={{ color: colors.lime, fontWeight: '800' }}>Friends ✓</Text>
+            {results.filter(r => r.id !== me).map(p =>
+              row(p, isFriend(p.id) ? <Text style={{ color: colors.lime, fontWeight: '800' }}>Friends ✓</Text>
                 : isPending(p.id) ? <Text style={{ color: colors.sub, fontWeight: '700' }}>Requested</Text>
                 : <Pressable onPress={async () => {
                     try { const r = await sendFriendRequest(p.id); Alert.alert(r === 'accepted' ? 'You are now friends 🎉' : 'Request sent 👋'); load(); }
                     catch (e: any) { Alert.alert('Oops', e.message); }
                   }} style={{ backgroundColor: colors.lime, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }}>
                     <Text style={{ color: colors.onAccent, fontWeight: '900' }}>Add</Text>
-                  </Pressable>} />
-            ))}
+                  </Pressable>))}
           </View>
         )}
 
@@ -105,15 +107,14 @@ export default function Friends() {
         {lists.incoming.length > 0 && (
           <View style={card(colors)}>
             <Text style={title(colors)}>Friend requests</Text>
-            {lists.incoming.map(p => (
-              <Row key={p.id} p={p} right={
+            {lists.incoming.map(p =>
+              row(p, 
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <Pressable onPress={async () => { await respondFriend(p.id, true).catch(() => {}); load(); }}
                     style={{ backgroundColor: colors.lime, borderRadius: 12, padding: 8 }}><Ionicons name="checkmark" size={18} color={colors.onAccent} /></Pressable>
                   <Pressable onPress={async () => { await respondFriend(p.id, false).catch(() => {}); load(); }}
                     style={{ backgroundColor: colors.surface2, borderRadius: 12, padding: 8 }}><Ionicons name="close" size={18} color={colors.text} /></Pressable>
-                </View>} />
-            ))}
+                </View>))}
           </View>
         )}
 
@@ -122,15 +123,12 @@ export default function Friends() {
           <Text style={title(colors)}>My friends ({lists.friends.length})</Text>
           {loading && !lists.friends.length ? <ActivityIndicator color={colors.lime} /> : lists.friends.length === 0 ? (
             <Text style={{ color: colors.sub }}>No friends yet. Share your invite link on WhatsApp 👆</Text>
-          ) : lists.friends.map(p => (
-            <Row key={p.id} p={p} right={
+          ) : lists.friends.map(p =>
+            row(p, 
               <Pressable onPress={() => router.push({ pathname: '/challenge/new', params: { opponent: p.id } })}
-                onLongPress={() => Alert.alert('Remove friend?', `Remove ${p.display_name}?`, [{ text: 'Cancel', style: 'cancel' },
-                  { text: 'Remove', style: 'destructive', onPress: async () => { await removeFriend(me, p.id); load(); } }])}
                 style={{ backgroundColor: colors.purple, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }}>
                 <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>⚔️ Challenge</Text>
-              </Pressable>} />
-          ))}
+              </Pressable>))}
         </View>
         {lists.outgoing.length > 0 && (
           <Text style={{ color: colors.sub, fontSize: 12 }}>Waiting for: {lists.outgoing.map(o => '@' + o.username).join(', ')}</Text>

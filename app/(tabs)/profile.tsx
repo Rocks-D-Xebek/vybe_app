@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, ScrollView, TextInput, Pressable, Alert, Switch, Image, ImageBackground, ActivityIndicator, Platform } from 'react-native';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -17,7 +17,9 @@ import { CHALLENGES } from '../../src/lib/challenges';
 import { ensurePermission, applyReminders } from '../../src/lib/reminders';
 import { useAuth } from '../../src/store/Auth';
 import { cloudReady, rpc } from '../../src/lib/supabase';
-import { billingReady } from '../../src/lib/purchases';
+import { myBlocks, unblockUser } from '../../src/lib/social';
+import { openLink, emailSupport, LINKS } from '../../src/lib/links';
+import { billingReady, testBuild } from '../../src/lib/purchases';
 
 export default function Profile() {
   const { colors, mode, setMode } = useTheme();
@@ -28,6 +30,9 @@ export default function Profile() {
   const [name, setName] = useState(profile.name);
   const [pickAvatar, setPickAvatar] = useState(false);
   const [making, setMaking] = useState(false);
+  const [showBlocked, setShowBlocked] = useState(false);
+  const [blocked, setBlocked] = useState<Awaited<ReturnType<typeof myBlocks>> | null>(null);
+  useEffect(() => { if (showBlocked) { setBlocked(null); myBlocks().then(setBlocked).catch(() => setBlocked([])); } }, [showBlocked]);
 
   const earned = app.challenges.filter(c => c.completedAt).map(c => CHALLENGES.find(x => x.id === c.id)).filter(Boolean);
 
@@ -188,6 +193,9 @@ export default function Profile() {
               <Choice flex label="Sign out" onPress={() => Alert.alert('Sign out?', 'Your data stays on this phone and in the cloud.', [
                 { text: 'Cancel', style: 'cancel' }, { text: 'Sign out', onPress: () => auth.signOut() }])} />
             </View>
+            <Pressable onPress={() => setShowBlocked(true)}>
+              <Text style={{ color: colors.sub, fontSize: 12, fontWeight: '700', textAlign: 'center' }}>Blocked people</Text>
+            </Pressable>
             <Pressable onPress={() => Alert.alert('Delete account?', 'This permanently deletes your VYBE account, friends, challenges and cloud backup. Data on this phone stays until you uninstall.', [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Delete forever', style: 'destructive', onPress: async () => {
@@ -208,12 +216,12 @@ export default function Profile() {
           <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900', flex: 1 }}>VYBE Premium</Text>
         </View>
         <Text style={{ color: '#E6E6EE', lineHeight: 20 }}>
-          Personal AI diet & workout plans from Mr. Vyb · Global Race · challenge anyone, anywhere · group challenges · unlimited challenges.
+          Personal AI diet & workout plans from Mr. Vyb · challenge anyone, anywhere · group challenges · unlimited challenges.
         </Text>
         <Pressable onPress={() => router.push('/premium')} style={{ backgroundColor: '#FFC83D', borderRadius: 14, paddingVertical: 12, alignItems: 'center' }}>
           <Text style={{ color: '#07070B', fontWeight: '900' }}>{auth.isPremium ? "You're Premium 👑" : 'See Premium plans'}</Text>
         </Pressable>
-        {!billingReady && (
+        {testBuild && !billingReady && (
           // Only before launch: lets you try Premium features on this phone (social limits still use the server's Premium flag)
           <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.3)', borderRadius: 14, padding: 12 }}>
             <View style={{ flex: 1 }}>
@@ -278,6 +286,32 @@ export default function Profile() {
           {app.plan ? 'Set by your Mr. Vyb plan.' : 'Get personal targets with a Mr. Vyb plan (Premium).'}
         </Text>
       </View>
+
+      {/* Help + legal */}
+      <View style={card(colors)}>
+        <Text style={title(colors)}>Help & privacy</Text>
+        {([['mail-outline', 'Contact support', () => emailSupport('VYBE help')], ['lock-closed-outline', 'Privacy Policy', () => openLink(LINKS.privacy)],
+          ['document-text-outline', 'Terms of Service', () => openLink(LINKS.terms)]] as const).map(([icon, l, go]) => (
+          <Pressable key={l} onPress={go} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }}>
+            <Ionicons name={icon} size={20} color={colors.lime} />
+            <Text style={{ color: colors.text, fontWeight: '700', flex: 1 }}>{l}</Text>
+            <Ionicons name="chevron-forward" size={16} color={colors.sub} />
+          </Pressable>
+        ))}
+        <Text style={{ color: colors.sub, fontSize: 12, marginTop: 6 }}>Calories and AI advice are estimates, not medical advice.</Text>
+      </View>
+
+      <Sheet visible={showBlocked} onClose={() => setShowBlocked(false)} title="Blocked people">
+        {blocked === null ? <ActivityIndicator color={colors.lime} /> : blocked.length === 0 ? (
+          <Text style={{ color: colors.sub }}>You haven't blocked anyone.</Text>
+        ) : blocked.map(b => (
+          <View key={b.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8 }}>
+            <Text style={{ color: colors.text, fontWeight: '800', flex: 1 }}>{b.display_name}{b.username ? ` · @${b.username}` : ''}</Text>
+            <Choice label="Unblock" onPress={() => unblockUser(b.id).then(() => setBlocked(x => (x ?? []).filter(y => y.id !== b.id)))
+              .catch((e: any) => Alert.alert('Could not unblock', e?.message ?? 'Try again'))} />
+          </View>
+        ))}
+      </Sheet>
 
       {/* Avatar picker */}
       <Sheet visible={pickAvatar} onClose={() => setPickAvatar(false)} title="Pick your look">

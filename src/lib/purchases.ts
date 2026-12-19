@@ -6,6 +6,8 @@ import Constants from 'expo-constants';
 import Purchases, { PurchasesPackage, CustomerInfo } from 'react-native-purchases';
 
 const key = ((Constants.expoConfig?.extra ?? {}) as { revenuecatAndroidKey?: string }).revenuecatAndroidKey ?? '';
+/** Test builds can switch Premium on in Profile. Never in the Google Play build (eas.json sets this variable). */
+export const testBuild = process.env.EXPO_PUBLIC_STORE_BUILD !== '1';
 export const ENTITLEMENT = 'premium';
 export const billingReady = Platform.OS === 'android' && key.startsWith('goog_');
 

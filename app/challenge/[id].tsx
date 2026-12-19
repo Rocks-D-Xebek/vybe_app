@@ -7,6 +7,7 @@ import { useTheme, FONT } from '../../src/theme/ThemeContext';
 import { useAuth } from '../../src/store/Auth';
 import { useApp } from '../../src/store/AppStore';
 import { ScreenHeader, Avatar, Crown, Choice } from '../../src/components/ui';
+import { UserMenu } from '../../src/components/UserMenu';
 import { dayKey } from '../../src/lib/dates';
 import { challengeDetail, respondChallenge, addEntry, flagEntry, avatarSource, flagOf, timeLeft, ACTIVITIES, Challenge, Member, Entry, PublicProfile } from '../../src/lib/social';
 
@@ -98,12 +99,13 @@ export default function ChallengeDetail() {
                   <Text style={{ color: i === 0 ? '#FFC83D' : colors.sub, fontWeight: '900', width: 18 }}>{i + 1}</Text>
                   <Avatar source={avatarSource(p?.avatar)} name={p?.display_name} size={36} ring={m === leader && m.progress > 0 ? '#FFC83D' : undefined} />
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: colors.text, fontWeight: '800' }}>{m.user_id === me ? 'You' : p?.display_name} {flagOf(p?.country)}</Text>
+                    <Text style={{ color: colors.text, fontWeight: '800' }}>{m.user_id === me ? 'You' : p?.display_name ?? 'VYBE user'} {flagOf(p?.country)}</Text>
                     <Text style={{ color: colors.sub, fontSize: 11 }}>
-                      {m.status === 'invited' ? 'invited' : m.status === 'removed' ? 'guest (left after event)' : `@${p?.username}`}{m.temporary && m.status !== 'removed' ? ' · guest' : ''}
+                      {m.status === 'invited' ? 'invited' : m.status === 'removed' ? 'guest (left after event)' : (p?.username ? `@${p.username}` : 'not available')}{m.temporary && m.status !== 'removed' ? ' · guest' : ''}
                     </Text>
                   </View>
                   <Text style={{ color: colors.text, fontWeight: '900' }}>{Math.round(m.progress * 10) / 10} {unit}</Text>
+                  {m.user_id !== me && p && <UserMenu id={m.user_id} name={p.display_name} onChanged={load} />}
                 </View>
                 <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.surface2, marginTop: 6, marginLeft: 28, overflow: 'hidden' }}>
                   <View style={{ height: '100%', width: `${Math.min(100, (m.progress / max) * 100)}%`, backgroundColor: m.user_id === me ? colors.lime : colors.purple }} />

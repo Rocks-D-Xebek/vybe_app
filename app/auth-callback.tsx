@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, ActivityIndicator, Pressable } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTheme, FONT } from '../src/theme/ThemeContext';
-import { supabase } from '../src/lib/supabase';
+import { supabase, exchangeCode } from '../src/lib/supabase';
 import { Logo } from '../src/components/ui';
 
 export default function AuthCallback() {
@@ -16,10 +16,10 @@ export default function AuthCallback() {
       if (!supabase || !params.code) { if (!params.error_description) setError('Sign-in link is missing its code.'); return; }
       const { data: s } = await supabase.auth.getSession();
       if (!s.session) {
-        const { error: e } = await supabase.auth.exchangeCodeForSession(params.code);
-        if (e) { setError(e.message.includes('verifier') ? 'Open the link on the same phone where you asked for it.' : e.message); return; }
+        const problem = await exchangeCode(params.code);
+        if (problem) { setError(problem.includes('verifier') ? 'Open the link on the same phone where you asked for it.' : problem); return; }
       }
-      router.replace('/account-setup');
+      router.replace({ pathname: '/account-setup', params: { after: 'login' } });
     })();
   }, [params.code]);
 

@@ -9,6 +9,7 @@ import { useTheme, FONT } from '../theme/ThemeContext';
 import { useApp } from '../store/AppStore';
 import { api } from '../lib/api';
 import { dayKey } from '../lib/dates';
+import { reportAiReply } from '../lib/links';
 import { IMG } from '../lib/images';
 import { PremiumLock } from './vybe';
 import { Choice } from './ui';
@@ -137,7 +138,7 @@ export function PlanCoach() {
         contentContainerStyle={{ padding: 16, gap: 10 }}
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
         ListFooterComponent={busy ? <Text style={{ color: colors.sub, fontSize: 12 }}>Mr. Vyb is thinking about your plan…</Text> : undefined}
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, alignSelf: item.role === 'user' ? 'flex-end' : 'flex-start', maxWidth: '86%' }}>
             {item.role === 'model' && <Image source={IMG.mrvyb} style={{ width: 30, height: 30, borderRadius: 15 }} />}
             <View style={{ borderRadius: 18, padding: 12, flexShrink: 1, backgroundColor: item.role === 'user' ? colors.lime : colors.surface,
@@ -149,6 +150,9 @@ export function PlanCoach() {
                 </View>
               )}
               <Text style={{ color: item.role === 'user' ? colors.onAccent : colors.text, lineHeight: 20 }}>{item.text}</Text>
+              {item.role === 'model' && index > 0 && (
+                <Text onPress={() => reportAiReply(item.text)} style={{ color: colors.sub, fontSize: 11, marginTop: 6 }}>⚑ Report</Text>
+              )}
             </View>
           </View>
         )} />

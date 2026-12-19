@@ -37,4 +37,19 @@ export interface Quota {
   international_used: number; international_limit: number; login_streak: number;
 }
 
+/** A sign-in code works only once, but Android can deliver it twice (browser result + deep link). */
+const exchanges = new Map<string, Promise<string | null>>();
+export function exchangeCode(code: string): Promise<string | null> {
+  if (!supabase) return Promise.resolve('Accounts are not set up yet.');
+  let p = exchanges.get(code);
+  if (!p) {
+    p = supabase.auth.exchangeCodeForSession(code).then(({ error }) => error?.message ?? null);
+    exchanges.set(code, p);
+  }
+  return p;
+}
+
+/** WhatsApp login needs Twilio in Supabase first; set extra.whatsappLogin to true in app.json once it works. */
+export const whatsappLogin = (extra as { whatsappLogin?: boolean }).whatsappLogin === true;
+
 export const INVITE_BASE = 'https://govybe.fit/invite?c=';

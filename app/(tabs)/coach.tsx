@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ImageBackground } from 'react-native';
 import { IMG } from '../../src/lib/images';
 import { FONT } from '../../src/theme/ThemeContext';
+import { reportAiReply } from '../../src/lib/links';
 import { PlanCoach } from '../../src/components/PlanCoach';
 
 const SUGGESTIONS = ['Give me a 20-min no-equipment workout 🔥', 'How can I hit my protein goal today?', 'I missed my workout — help'];
@@ -66,8 +67,8 @@ export default function Coach() {
     try {
       const { reply } = await api.coachChat(next, userContext);
       setMsgs([...next, { role: 'model', text: reply }]);
-    } catch {
-      setMsgs([...next, { role: 'model', text: 'Lost signal 📡 Check your internet and hit me again.' }]);
+    } catch (e: any) {
+      setMsgs([...next, { role: 'model', text: `Lost signal 📡 ${e?.message ?? 'Check your internet.'} Hit me again in a moment.` }]);
     }
     setBusy(false);
   }
@@ -134,12 +135,15 @@ Suggest 3 healthy, tasty meals using these. Include calories, macros, and why ea
             onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
             keyExtractor={(_, i) => String(i)}
             ListFooterComponent={busy ? <Text style={{ color: colors.sub, fontSize: 12, marginLeft: 4 }}>Mr. Vyb is typing…</Text> : undefined}
-            renderItem={({ item }) => (
+            renderItem={({ item, index }) => (
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, alignSelf: item.role === 'user' ? 'flex-end' : 'flex-start' }}>
                 {item.role === 'model' && <Image source={IMG.mrvyb} style={{ width: 30, height: 30, borderRadius: 15 }} />}
                 <View style={[s.bubble, item.role === 'user' ? s.me : s.bot]}>
                   {item.role === 'model' && <Text style={{ color: colors.lime, fontSize: 10, fontWeight: '900', letterSpacing: 2, marginBottom: 3 }}>MR. VYB</Text>}
                   <Text style={{ color: item.role === 'user' ? colors.onAccent : colors.text, lineHeight: 20 }}>{item.text}</Text>
+                  {item.role === 'model' && index > 0 && (
+                    <Text onPress={() => reportAiReply(item.text)} style={{ color: colors.sub, fontSize: 11, marginTop: 6 }}>⚑ Report</Text>
+                  )}
                 </View>
               </View>
             )}

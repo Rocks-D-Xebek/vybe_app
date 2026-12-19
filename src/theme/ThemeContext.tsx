@@ -11,6 +11,9 @@ const dark = {
   onAccent: '#0A0A10', danger: '#FF5C5C', success: '#4ADE80',
 };
 
+/** For screens that always sit on a dark photo (welcome, login), whatever the phone's theme is. */
+export const darkColors = dark;
+
 const light = {
   bg: '#F3F3F8', surface: '#FFFFFF', surface2: '#EAEAF2',
   border: 'rgba(10,10,20,0.10)', text: '#101018', sub: '#5B5B72',

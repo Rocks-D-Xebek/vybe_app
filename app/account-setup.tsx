@@ -1,7 +1,7 @@
 // After sign-in: choose @username, display name, city and country (needed for city / national / international rules).
 import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, ScrollView, Alert, Switch } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useTheme } from '../src/theme/ThemeContext';
 import { useAuth } from '../src/store/Auth';
 import { useApp } from '../src/store/AppStore';
@@ -27,9 +27,11 @@ export default function AccountSetup() {
   const [other, setOther] = useState('');
   const [open, setOpen] = useState(true);
   const [busy, setBusy] = useState(false);
+  const { after } = useLocalSearchParams<{ after?: string }>();
 
   useEffect(() => {
     if (!p) return;
+    if (after === 'login' && p.username) { finish(); return; }   // already has an account: no form again
     setUsername(p.username ?? suggest(app.profile.name || p.display_name));
     setName(p.display_name || app.profile.name);
     setCity(p.city ?? '');
@@ -40,16 +42,20 @@ export default function AccountSetup() {
   const valid = /^[a-z0-9_.]{3,20}$/.test(username);
   const finalCountry = country === 'OTHER' ? other.toUpperCase() : country;
 
+  async function finish() {
+    // Someone opened an invite link before signing in: make them friends now
+    const pending = await AsyncStorage.getItem(PENDING_INVITE_KEY).catch(() => null);
+    if (pending) { await acceptInvite(pending).catch(() => {}); await AsyncStorage.removeItem(PENDING_INVITE_KEY).catch(() => {}); }
+    router.replace(pending ? '/friends' : '/(tabs)/race');
+  }
+
   async function save() {
     if (!/^[A-Z]{2}$/.test(finalCountry)) { Alert.alert('Country', 'Enter a 2-letter country code, e.g. FR'); return; }
     setBusy(true);
     try {
       await auth.saveProfile({ username, display_name: name.trim() || username, city: city.trim(), country: finalCountry, open_to_match: open });
       if (!app.profile.name) app.updateProfile({ name: name.trim() || username });
-      // Someone opened an invite link before signing up: make them friends now
-      const pending = await AsyncStorage.getItem(PENDING_INVITE_KEY).catch(() => null);
-      if (pending) { await acceptInvite(pending).catch(() => {}); await AsyncStorage.removeItem(PENDING_INVITE_KEY).catch(() => {}); }
-      router.replace(pending ? '/friends' : '/(tabs)/race');
+      await finish();
     } catch (e: any) { Alert.alert('Could not save', e?.message ?? 'Try again'); }
     setBusy(false);
   }

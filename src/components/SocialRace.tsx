@@ -10,6 +10,7 @@ import { useApp } from '../store/AppStore';
 import { cloudReady } from '../lib/supabase';
 import { myChallenges, leaderboard, avatarSource, flagOf, timeLeft, ACTIVITIES, Challenge, Member, LeaderRow } from '../lib/social';
 import { Avatar, Choice, Crown } from './ui';
+import { UserMenu } from './UserMenu';
 
 type Scope = 'friends' | 'city' | 'country' | 'global';
 
@@ -157,6 +158,7 @@ export function SocialRace() {
               <Text style={{ color: colors.sub, fontSize: 11 }}>@{r.username}{r.city ? ` · ${r.city}` : ''}</Text>
             </View>
             <Text style={{ color: colors.text, fontWeight: '900' }}>{r.xp.toLocaleString()} XP</Text>
+            {!r.is_me && <UserMenu id={r.id} name={r.display_name} onChanged={() => load()} />}
           </View>
         ))}
       </View>

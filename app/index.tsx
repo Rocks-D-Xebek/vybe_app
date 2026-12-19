@@ -3,14 +3,13 @@ import { View, Text, TextInput, ImageBackground, KeyboardAvoidingView, Platform,
 import { Redirect, router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme, FONT } from '../src/theme/ThemeContext';
+import { darkColors as colors, FONT } from '../src/theme/ThemeContext';
 import { useApp } from '../src/store/AppStore';
 import { GradientButton } from '../src/components/GradientButton';
 import { Logo, Bolt } from '../src/components/ui';
 import { IMG } from '../src/lib/images';
 
 export default function Welcome() {
-  const { colors } = useTheme();
   const app = useApp();
   const insets = useSafeAreaInsets();
   const [name, setName] = useState('');
@@ -29,11 +28,11 @@ export default function Welcome() {
           locations={[0, 0.3, 0.62, 1]} style={{ flex: 1 }}>
           <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 24, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }}
             keyboardShouldPersistTaps="handled">
-            <Logo size={56} />
+            <Logo size={56} onDark />
             <View style={{ flex: 1, minHeight: 200 }} />
 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Bolt size={22} />
+              <Bolt size={22} color={colors.lime} />
               <Text style={{ fontFamily: FONT.marker, color: colors.lime, fontSize: 22 }}>Your AI coach, always with you</Text>
             </View>
             <Text style={{ color: '#E6E6EE', fontSize: 15, lineHeight: 22, marginTop: 8 }}>

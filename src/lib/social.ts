@@ -49,6 +49,15 @@ export const respondFriend = (id: string, accept: boolean) => rpc('respond_frien
 export const removeFriend = async (me: string, id: string) => {
   await supabase?.from('friendships').delete().or(`and(requester.eq.${me},addressee.eq.${id}),and(requester.eq.${id},addressee.eq.${me})`);
 };
+export const REPORT_REASONS = [
+  { key: 'name', label: 'Offensive name' }, { key: 'harassment', label: 'Harassment' }, { key: 'cheating', label: 'Cheating' },
+  { key: 'spam', label: 'Spam or fake account' }, { key: 'other', label: 'Something else' },
+] as const;
+export const blockUser = (id: string) => rpc('block_user', { p_user: id });
+export const unblockUser = (id: string) => rpc('unblock_user', { p_user: id });
+export const myBlocks = () => rpc<{ id: string; username: string | null; display_name: string }[]>('my_blocks');
+export const reportUser = (id: string, reason: string) => rpc('report_user', { p_user: id, p_reason: reason });
+
 export const PENDING_INVITE_KEY = 'vybe-pending-invite';
 export const acceptInvite = (code: string) => rpc<string>('accept_invite', { p_code: code });
 

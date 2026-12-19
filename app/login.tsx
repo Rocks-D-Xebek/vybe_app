@@ -4,16 +4,16 @@ import { router } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme, FONT } from '../src/theme/ThemeContext';
+import { darkColors as colors, FONT } from '../src/theme/ThemeContext';
 import { useAuth } from '../src/store/Auth';
-import { cloudReady } from '../src/lib/supabase';
+import { cloudReady, whatsappLogin } from '../src/lib/supabase';
 import { Logo } from '../src/components/ui';
+import { openLink, LINKS } from '../src/lib/links';
 import { IMG } from '../src/lib/images';
 
 type Step = 'pick' | 'email' | 'email-code' | 'phone' | 'phone-code';
 
 export default function Login() {
-  const { colors } = useTheme();
   const auth = useAuth();
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState<Step>('pick');
@@ -22,15 +22,15 @@ export default function Login() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const run = async (fn: () => Promise<void>, next?: Step) => {
+  const run = async (fn: () => Promise<void | boolean>, next?: Step) => {
     setBusy(true);
     try {
-      await fn();
+      if ((await fn()) === false) { setBusy(false); return; }   // closed the Google page: stay here
       if (next) { setStep(next); setCode(''); } else done();
     } catch (e: any) { Alert.alert('Sign-in problem', e?.message ?? 'Try again'); }
     setBusy(false);
   };
-  const done = () => router.replace('/account-setup');
+  const done = () => router.replace({ pathname: '/account-setup', params: { after: 'login' } });
 
   const input = { backgroundColor: 'rgba(17,17,24,0.92)', borderRadius: 16, borderWidth: 1.5, borderColor: colors.purple, color: '#FFFFFF',
     fontSize: 17, fontWeight: '700' as const, paddingHorizontal: 16, paddingVertical: 14 };
@@ -45,7 +45,7 @@ export default function Login() {
                 <Ionicons name={step === 'pick' ? 'close' : 'chevron-back'} size={28} color="#FFFFFF" />
               </Pressable>
             </View>
-            <View style={{ marginTop: 20 }}><Logo size={48} /></View>
+            <View style={{ marginTop: 20 }}><Logo size={48} onDark /></View>
             <Text style={{ fontFamily: FONT.marker, color: colors.lime, fontSize: 22, marginTop: 24 }}>Join the squad</Text>
             <Text style={{ color: '#E6E6EE', fontSize: 15, lineHeight: 22, marginTop: 6 }}>
               Challenge friends, climb leaderboards and keep your progress safe in the cloud, even if you change phones.
@@ -65,18 +65,21 @@ export default function Login() {
                   {busy ? <ActivityIndicator color="#000" /> : <Ionicons name="logo-google" size={20} color="#000" />}
                   <Text style={{ color: '#000', fontWeight: '900', fontSize: 16 }}>Continue with Google</Text>
                 </Pressable>
-                <Pressable onPress={() => setStep('phone')} style={{ backgroundColor: '#25D366', borderRadius: 16, paddingVertical: 15,
+                {whatsappLogin && <Pressable onPress={() => setStep('phone')} style={{ backgroundColor: '#25D366', borderRadius: 16, paddingVertical: 15,
                   flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 10 }}>
                   <MaterialCommunityIcons name="whatsapp" size={22} color="#000" />
                   <Text style={{ color: '#000', fontWeight: '900', fontSize: 16 }}>Continue with WhatsApp</Text>
-                </Pressable>
+                </Pressable>}
                 <Pressable onPress={() => setStep('email')} style={{ borderRadius: 16, paddingVertical: 15, borderWidth: 1.5, borderColor: colors.lime,
                   flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 10 }}>
                   <Ionicons name="mail" size={20} color={colors.lime} />
                   <Text style={{ color: colors.lime, fontWeight: '900', fontSize: 16 }}>Continue with email</Text>
                 </Pressable>
                 <Text style={{ color: '#9A9AB0', fontSize: 11, textAlign: 'center', marginTop: 4 }}>
-                  By continuing you agree to VYBE's Terms and Privacy Policy. Your meals and health data stay private.
+                  By continuing you agree to VYBE's{' '}
+                  <Text onPress={() => openLink(LINKS.terms)} style={{ color: colors.lime, textDecorationLine: 'underline' }}>Terms</Text> and{' '}
+                  <Text onPress={() => openLink(LINKS.privacy)} style={{ color: colors.lime, textDecorationLine: 'underline' }}>Privacy Policy</Text>.
+                  Your meals and health data stay private.
                 </Text>
               </View>
             )}
@@ -126,7 +129,6 @@ export default function Login() {
 }
 
 function Primary({ label, onPress, busy, disabled }: { label: string; onPress: () => void; busy?: boolean; disabled?: boolean }) {
-  const { colors } = useTheme();
   return (
     <Pressable onPress={onPress} disabled={busy || disabled} style={{ backgroundColor: colors.lime, borderRadius: 16, paddingVertical: 15,
       alignItems: 'center', opacity: disabled ? 0.5 : 1 }}>

@@ -3,17 +3,17 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import type { Session } from '@supabase/supabase-js';
-import { supabase, rpc, CloudProfile, Quota } from '../lib/supabase';
+import { supabase, rpc, exchangeCode, CloudProfile, Quota } from '../lib/supabase';
 import { useApp } from './AppStore';
 import { dayKey } from '../lib/dates';
-import { setupPurchases, logOutPurchases } from '../lib/purchases';
+import { setupPurchases, logOutPurchases, testBuild } from '../lib/purchases';
 
 WebBrowser.maybeCompleteAuthSession();
 
 interface AuthState {
   ready: boolean; session: Session | null; profile: CloudProfile | null; quota: Quota | null;
   isPremium: boolean;                     // server Premium OR the local testing switch
-  signInGoogle: () => Promise<void>;
+  signInGoogle: () => Promise<boolean>;   // false = the person closed the Google page
   sendEmailCode: (email: string) => Promise<void>;
   verifyEmailCode: (email: string, code: string) => Promise<void>;
   sendWhatsAppCode: (phone: string) => Promise<void>;
@@ -46,8 +46,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refresh = useCallback(async () => {
     if (!supabase || !session) { setProfile(null); setQuota(null); return; }
-    const { data } = await supabase.from('profiles').select('*').eq('id', session.user.id).single();
-    setProfile(data as CloudProfile);
+    // my_profile() comes with 0002_safety.sql; until that has run, read the table directly
+    let { data } = await supabase.rpc('my_profile').maybeSingle();
+    if (!data) ({ data } = await supabase.from('profiles').select('*').eq('id', session.user.id).maybeSingle());
+    if (data) setProfile(data as CloudProfile);
     try { setQuota(await rpc<Quota>('my_challenge_quota')); } catch {}
   }, [session]);
 
@@ -90,7 +92,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const value: AuthState = {
     ready, session, profile, quota, lastSync,
-    isPremium: Boolean(profile?.is_premium && (!profile.premium_until || new Date(profile.premium_until) > new Date())) || app.premium,
+    isPremium: Boolean(profile?.is_premium && (!profile.premium_until || new Date(profile.premium_until) > new Date())) || (testBuild && app.premium),
     refresh, syncNow,
     signInGoogle: async () => {
       if (!supabase) throw new Error('Accounts are not set up yet.');
@@ -98,11 +100,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { data, error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo, skipBrowserRedirect: true } });
       if (error || !data.url) throw new Error(error?.message ?? 'Google sign-in failed');
       const res = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
-      if (res.type !== 'success') return;
+      if (res.type !== 'success') return Boolean((await supabase.auth.getSession()).data.session);
       const code = new URL(res.url).searchParams.get('code');
       if (!code) throw new Error('Google sign-in was cancelled');
-      const { error: e2 } = await supabase.auth.exchangeCodeForSession(code);
-      if (e2) throw new Error(e2.message);
+      const problem = await exchangeCode(code);
+      if (problem) throw new Error(problem);
+      return true;
     },
     sendEmailCode: async email => {
       if (!supabase) throw new Error('Accounts are not set up yet.');
