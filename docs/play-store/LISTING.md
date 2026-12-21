@@ -81,8 +81,8 @@ Supabase, Google Gemini and RevenueCat work for us as service providers, so this
 ## Launch checklist
 
 - [ ] Working Gemini key in the server's `config.php`, with billing switched on
-- [ ] `supabase/migrations/0002_safety.sql` run on the live database (report, block, private invite codes)
-- [ ] Website uploaded with `/delete-account`
+- [x] `supabase/migrations/0002_safety.sql` run on the live database (report, block, private invite codes)
+- [x] Website uploaded with `/delete-account`
 - [ ] App tested on a phone: Google sign-in, email sign-in, food scan, invite link, challenge, report, block, delete account
 - [ ] Supabase reachable on Jio and Airtel mobile data
 - [ ] Own email sender (SMTP) in Supabase: the built-in one only sends a few emails per hour
