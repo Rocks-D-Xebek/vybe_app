@@ -11,6 +11,7 @@ header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type');
+header('X-Vybe-Api: 4');   // file version, to check which one is live
 header('Cache-Control: no-store');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
@@ -305,18 +306,21 @@ function gemini_call(string $model, string $system, array $contents, array $genC
     $plan = [[$model, 0], [$model, 1]];
     if ($MODEL_BACKUP && $MODEL_BACKUP !== $model) { $plan[] = [$MODEL_BACKUP, 0]; }
     $deadline = $GLOBALS['T0'] + 85;   // shared budget, stays under Cloudflare's 100 s limit
+    $cap = $model === $GLOBALS['MODEL_STRONG'] ? 45 : 22;   // seconds per try: plans need longer
     $last = [0, '', '', $model];
+    $stuck = '';
 
     foreach ($plan as [$m, $wait]) {
         $left = $deadline - microtime(true);
         if ($left < 8) break;
+        if ($m === $stuck) continue;   // timed out once: go straight to the backup model
         if ($wait) sleep(2);
-        [$status, $resp, $curlErr] = gemini_http($m, $payload, (int)min(40, $left));
+        [$status, $resp, $curlErr] = gemini_http($m, $payload, (int)min($cap, $left));
         // A model that does not know this thinking setting: ask again without it
         if ($status === 400 && stripos((string)$resp, 'thinking') !== false) {
             unset($body['generationConfig']['thinkingConfig']);
             $payload = json_encode($body);
-            [$status, $resp, $curlErr] = gemini_http($m, $payload, (int)min(40, $left));
+            [$status, $resp, $curlErr] = gemini_http($m, $payload, (int)min($cap, $left));
         }
         if ($resp && $status < 400) {
             $data = json_decode($resp, true);
@@ -337,6 +341,7 @@ function gemini_call(string $model, string $system, array $contents, array $genC
         }
         error_log("VYBE gemini $m error $status $curlErr: " . substr((string)$resp, 0, 300));
         $last = [$status, (string)$resp, $curlErr, $m];
+        if ($status === 0) $stuck = $m;
         // Key problems won't fix themselves – stop immediately
         if ($status === 401 || $status === 403 || ($status === 400 && stripos((string)$resp, 'API key') !== false)) break;
     }
@@ -352,12 +357,17 @@ function gemini_http(string $model, string $payload, int $timeout): array {
         CURLOPT_POST => true,
         CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'x-goog-api-key: ' . $API_KEY],
         CURLOPT_POSTFIELDS => $payload,
+        CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,   // some hosts have broken IPv6, which adds seconds
         CURLOPT_CONNECTTIMEOUT => 10,
         CURLOPT_TIMEOUT => max(5, $timeout),
     ]);
     $resp = curl_exec($ch);
     $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $err = curl_error($ch);
+    // Where the time went, one header per try. No key and no user data in it.
+    preg_match('/"thoughtsTokenCount":\s*(\d+)/', (string)$resp, $th);
+    header(sprintf('X-Vybe-Ai: %s status=%d connect=%.1f total=%.1f thought=%d', $model, $status,
+        curl_getinfo($ch, CURLINFO_APPCONNECT_TIME), curl_getinfo($ch, CURLINFO_TOTAL_TIME), $th[1] ?? 0), false);
     curl_close($ch);
     return [$status, $resp === false ? '' : $resp, $err];
 }
