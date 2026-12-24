@@ -11,7 +11,7 @@ header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type');
-header('X-Vybe-Api: 4');   // file version, to check which one is live
+header('X-Vybe-Api: 5');   // file version, to check which one is live
 header('Cache-Control: no-store');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
@@ -342,8 +342,8 @@ function gemini_call(string $model, string $system, array $contents, array $genC
         error_log("VYBE gemini $m error $status $curlErr: " . substr((string)$resp, 0, 300));
         $last = [$status, (string)$resp, $curlErr, $m];
         if ($status === 0) $stuck = $m;
-        // Key problems won't fix themselves – stop immediately
-        if ($status === 401 || $status === 403 || ($status === 400 && stripos((string)$resp, 'API key') !== false)) break;
+        // Key and billing problems won't fix themselves – stop immediately
+        if ($status === 401 || $status === 402 || $status === 403 || ($status === 400 && stripos((string)$resp, 'API key') !== false)) break;
     }
     if ($failHard) fail(500, gemini_error_message(...$last));
     return null;
@@ -387,13 +387,10 @@ function gemini_json(string $model, string $system, array $contents, bool $failH
 
 /** Human-readable reason, without ever exposing the API key. */
 function gemini_error_message(int $status, string $resp, string $curlErr, string $model): string {
-    if ($status === 0) return 'Server could not reach Google AI' . ($curlErr ? " ($curlErr)" : '');
-    $msg = json_decode($resp, true)['error']['message'] ?? '';
-    if ($status === 429) return 'Mr. Vyb is busy right now (Gemini quota). Try again in a minute.';
-    if ($status === 404) return "Gemini model '$model' not found – check MODEL_FAST / MODEL_STRONG in config.php";
-    if (stripos($msg, 'API key') !== false || $status === 403)
-        return 'Gemini API key rejected – put a valid key in config.php';
-    return "Gemini error $status" . ($msg ? ': ' . mb_substr($msg, 0, 160) : '');
+    // The owner's details go to the server log; users only see a friendly line
+    error_log("VYBE AI failed: $model $status $curlErr " . substr($resp, 0, 300));
+    if ($status === 429) return 'Mr. Vyb is busy right now. Try again in a minute.';
+    return 'Mr. Vyb is taking a short break. Please try again soon.';
 }
 
 function normalize_item($i): array {
