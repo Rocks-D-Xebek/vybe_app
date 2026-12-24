@@ -119,8 +119,8 @@ Supabase, Google Gemini and RevenueCat work for us as service providers, so this
 - [x] `supabase/migrations/0003_reps.sql` run on the live database
 - [x] Website uploaded again: the privacy page covers GPS and battle videos
 - [x] Website uploaded with the Health Connect text
-- [ ] `supabase/migrations/0004_feed.sql` run on the live database (friends' photos)
-- [ ] Website uploaded with the friends' photos text (privacy and terms)
+- [x] `supabase/migrations/0004_feed.sql` run on the live database (friends' photos)
+- [x] Website uploaded with the friends' photos text (privacy and terms)
 - [ ] Someone checks Supabase → Table Editor → `post_reports` and `user_reports` every day. To take a photo down, set `hidden` to true in `posts`
 - [ ] Content rating form: say yes to "users can interact" and "users can share content"
 - [ ] Post, like, report, delete and share with logo (photo and video) tested on a phone
