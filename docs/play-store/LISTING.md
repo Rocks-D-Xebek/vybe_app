@@ -27,6 +27,12 @@ Ask for a quick workout, a high-protein snack or ideas from what is in your frid
 RACE YOUR FRIENDS
 Add friends by @username or an invite link. Start a 1v1 challenge, log your progress and climb the leaderboard.
 
+GPS RUNS, WALKS AND RIDES
+Measure your distance and pace, even with your phone locked. Results go straight into your live challenges. Your route is never saved.
+
+BATTLE VIDEOS
+Record a set of push-ups or squats and get a clip with your score on it, ready to share.
+
 SOLO CHALLENGES AND BADGES
 Walk, run, lift, stretch, drink water and log meals to unlock badges.
 
@@ -66,6 +72,8 @@ Get a personal AI food and workout plan, challenge anyone in any country, create
 | User interaction | Yes: usernames, names, challenges. People can report and block |
 | News / government / financial features | No |
 
+**Foreground service (location):** Play Console will ask about this. Choose "user-initiated location sharing / fitness tracking". Answer: *"The user taps Start to measure a run, walk or ride. VYBE shows a notification while it counts distance, including with the screen locked, and stops when the user taps Finish or Discard."* Google also wants a short screen recording of this: start a run, lock and unlock the phone, tap Finish.
+
 ## Data safety answers
 
 Collected means it leaves the phone. All data is encrypted on the way (HTTPS). People can ask for deletion.
@@ -74,7 +82,8 @@ Collected means it leaves the phone. All data is encrypted on the way (HTTPS). P
 |---|---|---|---|---|
 | Name, email | Yes | No | Account | Yes, the app works without an account |
 | User IDs (username) | Yes | No | Account, social features | Yes |
-| City and country typed by the user | Yes | No | Local challenges | Yes. Not phone location: no location permission |
+| City and country typed by the user | Yes | No | Local challenges | Yes. Not phone location |
+| Phone location (GPS runs) | No: used on the phone only, never sent. The distance counts as fitness info | No | Distance | Yes |
 | Health info and fitness info | Yes | No | App features, backup | Yes |
 | Photos (food, fridge, label, avatar) | Yes, processed and not stored by us | No | App features | Yes |
 | Messages to Mr. Vyb | Yes, as other user content | No | App features | Yes |
@@ -86,6 +95,9 @@ Supabase, Google Gemini and RevenueCat work for us as service providers, so this
 
 - [ ] Working Gemini key in the server's `config.php`, with billing switched on
 - [x] `supabase/migrations/0002_safety.sql` run on the live database (report, block, private invite codes)
+- [ ] `supabase/migrations/0003_reps.sql` run on the live database (Reps challenges fail until then)
+- [ ] Website uploaded again: the privacy page now covers GPS and battle videos
+- [ ] GPS run and battle video tested on a phone
 - [x] Website uploaded with `/delete-account`
 - [ ] App tested on a phone: Google sign-in, email sign-in, food scan, invite link, challenge, report, block, delete account
 - [ ] Supabase reachable on Jio and Airtel mobile data
