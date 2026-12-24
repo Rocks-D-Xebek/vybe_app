@@ -1,0 +1,38 @@
+# Proves that the Google Play file (.aab) builds, and reports what Google will check.
+# The result is signed with a debug key: do NOT upload it. Use EAS for the real one (docs/play-store/LISTING.md).
+name: Google Play check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+    paths: [ ".github/workflows/play-check.yml" ]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EXPO_PUBLIC_STORE_BUILD: "1"
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with: { node-version: '22', cache: 'npm' }
+    - uses: actions/setup-java@v4
+      with: { distribution: 'zulu', java-version: '17' }
+    - uses: gradle/actions/setup-gradle@v4
+    - run: npm ci
+    - run: npx expo prebuild -p android --no-install --clean
+    - name: Build the Play Store bundle
+      working-directory: ./android
+      run: chmod +x gradlew && ./gradlew bundleRelease --no-daemon
+    - name: Report
+      run: |
+        AAB=android/app/build/outputs/bundle/release/app-release.aab
+        echo "::notice title=Size::$(du -m "$AAB" | cut -f1) MB"
+        M=$(find android/app/build/intermediates -path '*release*' -name AndroidManifest.xml | grep -E 'merged_manifest' | head -1)
+        echo "::notice title=SDK::$(grep -oE '(target|min)SdkVersion="[0-9]+"' "$M" | sort -u | tr '\n' ' ')"
+        echo "::notice title=Permissions::$(grep -oE 'uses-permission[^>]*android:name="[^"]+"' "$M" | grep -oE '"[^"]+"' | tr -d '"' | sort -u | tr '\n' ' ')"
+        mkdir -p x && unzip -qo "$AAB" 'base/lib/*64*/*.so' -d x
+        BAD=$(for f in $(find x -name '*.so'); do readelf -lW "$f" | awk -v f="$(basename "$f")" '$1=="LOAD" && $NF!="0x4000" && $NF!="0x10000" {print f; exit}'; done | sort -u | tr '\n' ' ')
+        echo "::notice title=16KB pages, files that fail::${BAD:-none}"

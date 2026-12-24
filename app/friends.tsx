@@ -53,8 +53,9 @@ export default function Friends() {
     <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
       <Avatar source={avatarSource(p.avatar)} name={p.display_name} size={44} ring={p.is_premium ? '#FFC83D' : colors.purple} />
       <View style={{ flex: 1 }}>
-        <Text style={{ color: colors.text, fontWeight: '800' }}>{p.display_name} {p.is_premium ? '👑' : ''}</Text>
-        <Text style={{ color: colors.sub, fontSize: 12 }}>@{p.username} · {p.city ?? '—'} {flagOf(p.country)} · {p.xp} XP</Text>
+        <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '800' }}>{p.display_name} {p.is_premium ? '👑' : ''}</Text>
+        <Text numberOfLines={1} style={{ color: colors.sub, fontSize: 12 }}>@{p.username}</Text>
+        <Text numberOfLines={1} style={{ color: colors.sub, fontSize: 12 }}>{[p.city, flagOf(p.country), `${p.xp} XP`].filter(Boolean).join(' · ')}</Text>
       </View>
       {right}
       <UserMenu id={p.id} name={p.display_name} onChanged={() => { load(); searchUsers(q).then(setResults).catch(() => {}); }}

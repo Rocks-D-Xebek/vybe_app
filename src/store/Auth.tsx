@@ -1,4 +1,6 @@
 // Accounts: Google, email code and WhatsApp code sign-in, profile, quota and cloud backup.
+import { AppState } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
@@ -24,6 +26,9 @@ interface AuthState {
   syncNow: () => Promise<void>;
   lastSync: number | null;
 }
+
+/** Whose data is stored on this phone */
+export const OWNER_KEY = 'vybe-owner';
 
 const Ctx = createContext<AuthState>(null as any);
 
@@ -58,13 +63,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!supabase || !session || syncing.current || !app.ready) return;
     syncing.current = true;
     try {
-      if (restored.current !== session.user.id) {
-        const { data } = await supabase.from('user_backups').select('data').eq('user_id', session.user.id).maybeSingle();
-        if (data?.data) app.mergeFromCloud(data.data);
-        restored.current = session.user.id;
+      const uid = session.user.id;
+      let copy = app.exportData();
+      const firstTime = restored.current !== uid;
+      if (firstTime) {
+        const { data, error } = await supabase.from('user_backups').select('data').eq('user_id', uid).maybeSingle();
+        if (error) throw error;   // could not read the backup (e.g. offline): never overwrite it
+        const owner = await AsyncStorage.getItem(OWNER_KEY);
+        // Someone else's account was used on this phone: don't mix their health data into this one
+        copy = app.mergeFromCloud(data?.data ?? {}, owner === uid ? 'mine' : owner ? 'other' : 'new');
+        await AsyncStorage.setItem(OWNER_KEY, uid);
+        restored.current = uid;
       }
-      await supabase.from('user_backups').upsert({ user_id: session.user.id, data: app.exportData(), updated_at: new Date().toISOString() });
-      await rpc('sync_xp', { p_xp: app.xp() }).catch(() => {});
+      const { error } = await supabase.from('user_backups').upsert({ user_id: uid, data: copy, updated_at: new Date().toISOString() });
+      if (error) throw error;
+      if (!firstTime) await rpc('sync_xp', { p_xp: app.xp() }).catch(() => {});   // XP follows once the merge is on screen
       setLastSync(Date.now());
     } catch {}
     syncing.current = false;
@@ -85,10 +98,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Back up 20 s after the last change
   useEffect(() => {
-    if (!session || restored.current !== session.user.id) return;
+    if (!session) return;
     const t = setTimeout(syncNow, 20000);
     return () => clearTimeout(t);
   }, [app.meals, app.workouts, app.waterByDay, app.weights, app.dayLogs, app.profile, app.plan, app.challenges, app.favourites]);
+
+  // Also back up when the app goes to the background, so a quick log-and-close is not lost
+  const syncRef = useRef(syncNow);
+  syncRef.current = syncNow;
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', s => { if (s === 'background') syncRef.current(); });
+    return () => sub.remove();
+  }, []);
 
   const value: AuthState = {
     ready, session, profile, quota, lastSync,

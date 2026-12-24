@@ -15,7 +15,8 @@ import { api } from '../../src/lib/api';
 import { toUploadBase64 } from '../../src/lib/image';
 import { CHALLENGES } from '../../src/lib/challenges';
 import { ensurePermission, applyReminders } from '../../src/lib/reminders';
-import { useAuth } from '../../src/store/Auth';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useAuth, OWNER_KEY } from '../../src/store/Auth';
 import { cloudReady, rpc } from '../../src/lib/supabase';
 import { myBlocks, unblockUser } from '../../src/lib/social';
 import { openLink, emailSupport, LINKS } from '../../src/lib/links';
@@ -199,7 +200,7 @@ export default function Profile() {
             <Pressable onPress={() => Alert.alert('Delete account?', 'This permanently deletes your VYBE account, friends, challenges and cloud backup. Data on this phone stays until you uninstall.', [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Delete forever', style: 'destructive', onPress: async () => {
-                try { await rpc('delete_my_account'); await auth.signOut(); Alert.alert('Account deleted'); }
+                try { await rpc('delete_my_account'); await AsyncStorage.removeItem(OWNER_KEY); await auth.signOut(); Alert.alert('Account deleted'); }
                 catch (e: any) { Alert.alert('Could not delete', e?.message ?? 'Try again'); }
               } }])}>
               <Text style={{ color: colors.danger, fontSize: 12, fontWeight: '700', textAlign: 'center' }}>Delete my account</Text>

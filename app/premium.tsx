@@ -80,7 +80,7 @@ export default function Premium() {
         </View>
 
         {!billingReady ? (
-          <Text style={{ color: colors.sub, textAlign: 'center' }}>Payments open when VYBE launches on Google Play.</Text>
+          <Text style={{ color: colors.sub, textAlign: 'center' }}>Premium is coming soon. Everything else in VYBE is free to use.</Text>
         ) : pkgs === null ? <ActivityIndicator color="#FFC83D" /> : pkgs.length === 0 ? (
           <Text style={{ color: colors.sub, textAlign: 'center' }}>Plans are loading from Google Play. Try again shortly.</Text>
         ) : (

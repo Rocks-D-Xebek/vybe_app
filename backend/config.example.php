@@ -12,5 +12,6 @@ return [
     'SUPABASE_URL'              => 'https://YOUR-PROJECT.supabase.co',
     'SUPABASE_SERVICE_KEY'      => 'PASTE_SERVICE_ROLE_SECRET_HERE',   // SECRET: server only, never in the app
     'REVENUECAT_WEBHOOK_SECRET' => 'MAKE_UP_A_LONG_RANDOM_PASSWORD',
-    'RATE_LIMIT_PER_HOUR' => 60,                 // AI requests per phone/IP per hour
+    'RATE_LIMIT_PER_HOUR' => 200,                // AI requests per internet address per hour (many phones can share one)
+    'DAILY_LIMIT'         => 5000,               // AI requests per day from everyone together (protects your Gemini bill)
 ];

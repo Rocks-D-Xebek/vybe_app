@@ -154,7 +154,7 @@ export function SocialRace() {
             </View>
             <Avatar source={avatarSource(r.avatar)} name={r.display_name} size={34} />
             <View style={{ flex: 1 }}>
-              <Text style={{ color: colors.text, fontWeight: '800' }}>{r.is_me ? 'You' : r.display_name} {flagOf(r.country)}</Text>
+              <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '800' }}>{r.is_me ? 'You' : r.display_name} {flagOf(r.country)}</Text>
               <Text style={{ color: colors.sub, fontSize: 11 }}>@{r.username}{r.city ? ` · ${r.city}` : ''}</Text>
             </View>
             <Text style={{ color: colors.text, fontWeight: '900' }}>{r.xp.toLocaleString()} XP</Text>

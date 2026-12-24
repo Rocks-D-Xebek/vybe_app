@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, ScrollView, Pressable, Alert } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Redirect, useLocalSearchParams } from 'expo-router';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuth } from '../../src/store/Auth';
@@ -70,7 +70,7 @@ export default function NewChallenge() {
     setBusy(false);
   }
 
-  if (!me) { router.replace('/login'); return null; }
+  if (!me) return <Redirect href="/login" />;
   const q2 = auth.quota;
 
   return (

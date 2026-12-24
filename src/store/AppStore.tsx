@@ -54,13 +54,14 @@ interface Persisted {
   workouts: Workout[]; dayLogs: Record<string, DayLog>; profile: Profile; favourites: FavMeal[];
   challenges: ChallengeJoin[]; avatar: AvatarChoice; bannerUri: string | null; premium: boolean;
   plan: Plan | null; planStartedAt: number | null; planChat: ChatMsg[]; reminders: Reminders; openDays: string[];
+  removed: string[];     // ids of deleted meals/workouts, so an old cloud backup can't bring them back
   customFoods: Food[];   // foods Mr. Vyb looked up, cached for instant reuse
 }
 
 const DEFAULTS: Persisted = {
   onboarded: false, meals: [], waterByDay: {}, weights: [], workouts: [], dayLogs: {}, profile: DEFAULT_PROFILE,
   favourites: [], challenges: [], avatar: { kind: 'initial' }, bannerUri: null, premium: false,
-  plan: null, planStartedAt: null, planChat: [], reminders: { water: false, meals: false, plan: false }, openDays: [], customFoods: [],
+  plan: null, planStartedAt: null, planChat: [], reminders: { water: false, meals: false, plan: false }, openDays: [], customFoods: [], removed: [],
 };
 
 type State = Persisted & {
@@ -85,7 +86,8 @@ type State = Persisted & {
   openStreak: () => number;
   xp: () => number;
   exportData: () => Persisted;
-  mergeFromCloud: (remote: Partial<Persisted>) => void;
+  /** phoneData: whose data is on this phone. 'other' = another account's, so it is replaced. Returns the result. */
+  mergeFromCloud: (remote: Partial<Persisted>, phoneData: 'mine' | 'new' | 'other') => Persisted;
 };
 
 const Ctx = createContext<State>(null as any);
@@ -93,10 +95,44 @@ const KEY = 'vybe-store-v3';
 const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 const mealSignature = (items: MealItem[]) => items.map(i => i.name.toLowerCase().trim()).sort().join('|');
 
+/** Union of phone + cloud data: nothing logged on either side is lost, and deleted meals stay deleted. */
+function mergeData(d: Persisted, remote: Partial<Persisted>, cloudProfile = false): Persisted {
+  const byId = <T,>(a: T[] = [], b: T[] = [], key: (x: T) => string) => {
+    const m = new Map<string, T>(); [...a, ...b].forEach(x => m.set(key(x), x)); return [...m.values()];
+  };
+  const maxRec = (a: Record<string, number> = {}, b: Record<string, number> = {}) => {
+    const out = { ...a }; for (const k in b) out[k] = Math.max(out[k] ?? 0, b[k]); return out;
+  };
+  const r = remote as Persisted;
+  const removed = [...new Set([...(r.removed ?? []), ...(d.removed ?? [])])].slice(-500);
+  const kept = <T extends { id: string }>(a: T[]) => a.filter(x => !removed.includes(x.id));
+  return {
+    ...d, removed,
+    onboarded: d.onboarded || !!r.onboarded,
+    meals: kept(byId(r.meals, d.meals, m => m.id)),
+    workouts: kept(byId(r.workouts, d.workouts, w => w.id)),
+    weights: byId(r.weights, d.weights, w => String(w.at)).sort((a, b) => b.at - a.at),
+    waterByDay: maxRec(r.waterByDay, d.waterByDay),
+    dayLogs: { ...(r.dayLogs ?? {}), ...d.dayLogs },
+    favourites: byId(r.favourites, d.favourites, f => f.id),
+    customFoods: byId(r.customFoods, d.customFoods, f => f.id),
+    challenges: byId(r.challenges, d.challenges, c => c.id + (c.completedAt ? ':done' : ':run')),
+    openDays: [...new Set([...(r.openDays ?? []), ...d.openDays])].sort().slice(-400),
+    // First sign-in on this phone: the saved goals and targets win over the ones just typed at the welcome screen
+    profile: d.profile.name && !(cloudProfile && r.profile?.name) ? d.profile : { ...d.profile, ...(r.profile ?? {}) },
+    plan: d.plan ?? r.plan ?? null,
+    planStartedAt: d.planStartedAt ?? r.planStartedAt ?? null,
+    planChat: d.planChat.length ? d.planChat : (r.planChat ?? []),
+    avatar: d.avatar.kind !== 'initial' ? d.avatar : (r.avatar ?? d.avatar),
+  };
+}
+
 export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [data, setData] = useState<Persisted>(DEFAULTS);
   const loaded = useRef(false);
+  const latest = useRef(data);
+  latest.current = data;
 
   useEffect(() => {
     (async () => {
@@ -164,41 +200,18 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const value: State = {
-    exportData: () => data,
-    // Union of phone + cloud data: nothing logged on either side is lost.
-    mergeFromCloud: remote => setData(d => {
-      const byId = <T,>(a: T[] = [], b: T[] = [], key: (x: T) => string) => {
-        const m = new Map<string, T>(); [...a, ...b].forEach(x => m.set(key(x), x)); return [...m.values()];
-      };
-      const maxRec = (a: Record<string, number> = {}, b: Record<string, number> = {}) => {
-        const out = { ...a }; for (const k in b) out[k] = Math.max(out[k] ?? 0, b[k]); return out;
-      };
-      const r = remote as Persisted;
-      return {
-        ...d,
-        onboarded: d.onboarded || !!r.onboarded,
-        meals: byId(r.meals, d.meals, m => m.id),
-        workouts: byId(r.workouts, d.workouts, w => w.id),
-        weights: byId(r.weights, d.weights, w => String(w.at)).sort((a, b) => b.at - a.at),
-        waterByDay: maxRec(r.waterByDay, d.waterByDay),
-        dayLogs: { ...(r.dayLogs ?? {}), ...d.dayLogs },
-        favourites: byId(r.favourites, d.favourites, f => f.id),
-        customFoods: byId(r.customFoods, d.customFoods, f => f.id),
-        challenges: byId(r.challenges, d.challenges, c => c.id + (c.completedAt ? ':done' : ':run')),
-        openDays: [...new Set([...(r.openDays ?? []), ...d.openDays])].sort().slice(-400),
-        profile: d.profile.name ? d.profile : { ...d.profile, ...(r.profile ?? {}) },
-        plan: d.plan ?? r.plan ?? null,
-        planStartedAt: d.planStartedAt ?? r.planStartedAt ?? null,
-        planChat: d.planChat.length ? d.planChat : (r.planChat ?? []),
-        avatar: d.avatar.kind !== 'initial' ? d.avatar : (r.avatar ?? d.avatar),
-      };
-    }),
+    exportData: () => latest.current,
+    mergeFromCloud: (remote, phoneData) => {
+      const base = (d: Persisted) => phoneData === 'other' ? { ...DEFAULTS, onboarded: true, openDays: [dayKey()] } : d;
+      setData(d => mergeData(base(d), remote, phoneData !== 'mine'));
+      return mergeData(base(latest.current), remote, phoneData !== 'mine');
+    },
     ...data, ready, targets,
     waterMl: data.waterByDay[dayKey()] ?? 0,
     set,
     finishOnboarding: name => setData(d => ({ ...d, onboarded: true, profile: { ...d.profile, name: name.trim() || 'Champ' } })),
     addMeal: m => setData(d => ({ ...d, meals: [...d.meals, { ...m, id: uid(), loggedAt: Date.now() }] })),
-    removeMeal: id => setData(d => ({ ...d, meals: d.meals.filter(m => m.id !== id) })),
+    removeMeal: id => setData(d => ({ ...d, meals: d.meals.filter(m => m.id !== id), removed: [...d.removed, id].slice(-500) })),
     isFavourite: meal => data.favourites.some(f => mealSignature(f.items) === mealSignature(meal.items)),
     toggleFavourite: meal => setData(d => {
       const sig = mealSignature(meal.items);
@@ -214,7 +227,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     addWeight: kg => setData(d => ({ ...d, weights: [{ kg, at: Date.now() }, ...d.weights].slice(0, 365),
       profile: { ...d.profile, currentWeightKg: kg } })),
     addWorkout: w => setData(d => ({ ...d, workouts: [{ ...w, id: uid(), at: Date.now() }, ...d.workouts].slice(0, 1000) })),
-    removeWorkout: id => setData(d => ({ ...d, workouts: d.workouts.filter(w => w.id !== id) })),
+    removeWorkout: id => setData(d => ({ ...d, workouts: d.workouts.filter(w => w.id !== id), removed: [...d.removed, id].slice(-500) })),
     setDayLog: (patch, key = dayKey()) => setData(d => ({ ...d, dayLogs: { ...d.dayLogs, [key]: { ...d.dayLogs[key], ...patch } } })),
     updateProfile: pr => setData(d => ({ ...d, profile: { ...d.profile, ...pr } })),
     totalsFor: key => mealsOn(key).reduce((t, m) => ({

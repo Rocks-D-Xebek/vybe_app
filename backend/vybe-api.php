@@ -39,6 +39,7 @@ $raw = file_get_contents('php://input', false, null, 0, 25 * 1024 * 1024);
 $in = json_decode($raw, true);
 if (!is_array($in)) { fail(400, 'Invalid JSON'); }
 rate_limit($RATE_LIMIT);
+daily_limit((int)($config['DAILY_LIMIT'] ?? 5000));
 
 switch ($in['action'] ?? '') {
     case 'food_scan':      food_scan($in); break;
@@ -424,6 +425,18 @@ function rate_limit(int $perHour): void {
     ftruncate($fh, 0); rewind($fh); fwrite($fh, json_encode($hits));
     flock($fh, LOCK_UN); fclose($fh);
     if ($blocked) fail(429, 'Easy, champ! Too many requests – try again in a bit.');
+}
+
+/** Total AI requests per day from everyone together: a ceiling on the Gemini bill if someone abuses the server. */
+function daily_limit(int $perDay): void {
+    if ($perDay <= 0) return;
+    $fh = @fopen(sys_get_temp_dir() . '/vybe_day_' . gmdate('Ymd'), 'c+');
+    if (!$fh) return;
+    flock($fh, LOCK_EX);
+    $n = (int)stream_get_contents($fh) + 1;
+    ftruncate($fh, 0); rewind($fh); fwrite($fh, (string)$n);
+    flock($fh, LOCK_UN); fclose($fh);
+    if ($n > $perDay) fail(429, 'Mr. Vyb is fully booked today. Try again tomorrow.');
 }
 
 function ok(array $data): void { echo json_encode($data, JSON_UNESCAPED_UNICODE); exit; }

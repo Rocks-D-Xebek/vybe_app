@@ -22,7 +22,7 @@ export default function TabsLayout() {
       headerShown: false,
       tabBarStyle: {
         backgroundColor: colors.surface, borderTopColor: colors.purple + '55', borderTopWidth: 1,
-        height: 62 + insets.bottom, paddingBottom: insets.bottom + 6, paddingTop: 6,
+        height: 68 + insets.bottom, paddingBottom: insets.bottom + 6, paddingTop: 6,
       },
       tabBarActiveTintColor: colors.lime,
       tabBarInactiveTintColor: colors.sub,
