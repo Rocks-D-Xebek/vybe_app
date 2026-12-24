@@ -294,11 +294,13 @@ function chat_contents($msgs): array {
 
 function gemini_call(string $model, string $system, array $contents, array $genConfig, bool $failHard = true): ?string {
     global $MODEL_BACKUP;
-    $payload = json_encode([
+    $body = [
         'systemInstruction' => ['parts' => [['text' => $system]]],
         'contents' => $contents,
-        'generationConfig' => $genConfig,
-    ]);
+        // Short thinking: much faster answers. Left at the default, Gemini takes 15 s or more.
+        'generationConfig' => $genConfig + ['thinkingConfig' => ['thinkingLevel' => 'LOW']],
+    ];
+    $payload = json_encode($body);
     // Reliability: retry the main model on temporary errors, then switch to the backup model.
     $plan = [[$model, 0], [$model, 1]];
     if ($MODEL_BACKUP && $MODEL_BACKUP !== $model) { $plan[] = [$MODEL_BACKUP, 0]; }
@@ -310,6 +312,12 @@ function gemini_call(string $model, string $system, array $contents, array $genC
         if ($left < 8) break;
         if ($wait) sleep(2);
         [$status, $resp, $curlErr] = gemini_http($m, $payload, (int)min(40, $left));
+        // A model that does not know this thinking setting: ask again without it
+        if ($status === 400 && stripos((string)$resp, 'thinking') !== false) {
+            unset($body['generationConfig']['thinkingConfig']);
+            $payload = json_encode($body);
+            [$status, $resp, $curlErr] = gemini_http($m, $payload, (int)min(40, $left));
+        }
         if ($resp && $status < 400) {
             $data = json_decode($resp, true);
             $text = '';
