@@ -20,7 +20,7 @@ import { ensurePermission } from '../../src/lib/reminders';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { HealthCard } from '../../src/components/HealthCard';
 import { useAuth, OWNER_KEY } from '../../src/store/Auth';
-import { cloudReady, rpc } from '../../src/lib/supabase';
+import { cloudReady, rpc, supabase } from '../../src/lib/supabase';
 import { myBlocks, unblockUser } from '../../src/lib/social';
 import { openLink, emailSupport, LINKS } from '../../src/lib/links';
 import { billingReady, testBuild } from '../../src/lib/purchases';
@@ -53,6 +53,16 @@ export default function Profile() {
   }
 
   async function makeover(fromCamera: boolean) {
+    if (!supabase || !auth.session) {
+      Alert.alert('Sign in first', 'You get 1 free graffiti selfie every month with a VYBE account.', [
+        { text: 'Not now', style: 'cancel' }, { text: 'Sign in', onPress: () => router.push('/login') }]);
+      return;
+    }
+    // If this check can't run, carry on: the server checks again
+    if (!(await rpc<boolean>('selfie_ready').catch(() => true))) {
+      Alert.alert('Come back on the 1st', 'You already made your graffiti selfie this month. A new one unlocks on the 1st.');
+      return;
+    }
     const perm = fromCamera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) return;
     const r = fromCamera
@@ -61,7 +71,8 @@ export default function Profile() {
     if (r.canceled || !r.assets[0]?.uri) return;
     setMaking(true);
     try {
-      const res = await api.avatarMakeover(await toUploadBase64(r.assets[0].uri, 1024));
+      const res = await api.avatarMakeover(await toUploadBase64(r.assets[0].uri, 1024),
+        (await supabase.auth.getSession()).data.session?.access_token ?? '');
       const ext = res.mimeType.includes('jpeg') ? 'jpg' : 'png';
       const dest = FileSystem.documentDirectory + `banner-${Date.now()}.${ext}`;
       await FileSystem.writeAsStringAsync(dest, res.imageBase64, { encoding: 'base64' });
@@ -95,7 +106,7 @@ export default function Profile() {
           {making && (
             <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
               <ActivityIndicator color={colors.lime} size="large" />
-              <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>Spraying your graffiti look… (~20s)</Text>
+              <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>Spraying your graffiti look… (~10s)</Text>
             </View>
           )}
         </ImageBackground>
@@ -118,6 +129,7 @@ export default function Profile() {
           <Choice flex label="✨ Graffiti selfie" selected onPress={() => makeover(true)} />
           <Choice flex label="From gallery" onPress={() => makeover(false)} />
         </View>
+        <Text style={{ color: colors.sub, fontSize: 12, backgroundColor: colors.surface, paddingHorizontal: 14, paddingBottom: 12 }}>1 free graffiti selfie every month</Text>
       </View>
 
       <View style={card(colors)}><LevelBar /></View>

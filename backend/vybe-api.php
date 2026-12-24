@@ -11,7 +11,7 @@ header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type');
-header('X-Vybe-Api: 5');   // file version, to check which one is live
+header('X-Vybe-Api: 6');   // file version, to check which one is live
 header('Cache-Control: no-store');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
@@ -32,6 +32,9 @@ $MODEL_FAST   = $config['MODEL_FAST']   ?? 'gemini-3.6-flash';
 $MODEL_STRONG = $config['MODEL_STRONG'] ?? 'gemini-3.8-flash';
 $MODEL_BACKUP = $config['MODEL_BACKUP'] ?? 'gemini-3.5-flash-lite'; // used when the main model fails
 $MODEL_IMAGE  = $config['MODEL_IMAGE']  ?? 'gemini-3.1-flash-image'; // profile photo makeover
+// Public app values (same as app.json). The database rules protect the data, not this key.
+const SUPABASE_API = 'https://zjuqqifvonuansobsjjp.supabase.co';
+const SUPABASE_PUBLIC_KEY = 'sb_publishable_If4aEqT6ee84fqMYbcw5fg_EDrejnvk';
 $RATE_LIMIT   = (int)($config['RATE_LIMIT_PER_HOUR'] ?? 60);
 if (!$API_KEY) { fail(500, 'Server is missing GEMINI_API_KEY'); }
 
@@ -208,6 +211,8 @@ TXT;
 function avatar_makeover(array $in): void {
     global $MODEL_IMAGE;
     $img = clean_b64($in['imageBase64'] ?? '');
+    $token = (string)($in['token'] ?? '');
+    selfie_rpc('claim_selfie', $token);   // 1 per person per month
     $prompt = 'Redraw the person in this photo as a bold Gen-Z streetwear graffiti illustration. Keep their face, '
         . 'hairstyle, skin tone and expression recognisable. Black hoodie with neon lime trim, big headphones. '
         . 'Comic ink outlines, spray-paint splashes in neon lime green, purple and hot magenta, small doodled '
@@ -223,12 +228,39 @@ function avatar_makeover(array $in): void {
     foreach ($data['candidates'][0]['content']['parts'] ?? [] as $p) {
         $d = $p['inlineData'] ?? $p['inline_data'] ?? null;
         if ($d && !empty($d['data'])) {
+            selfie_rpc('finish_selfie', $token, false);
             ok(['imageBase64' => $d['data'], 'mimeType' => $d['mimeType'] ?? $d['mime_type'] ?? 'image/png']);
         }
     }
     fail(500, 'Could not create your graffiti look - try a clearer, well-lit photo of your face.');
 }
 
+/** Asks the database as the signed-in user, so nobody can use up someone else's selfie. */
+function selfie_rpc(string $fn, string $token, bool $failHard = true): void {
+    if (!preg_match('/^[\w-]+\.[\w-]+\.[\w-]+$/', $token)) fail(401, 'Update VYBE and sign in to make a graffiti selfie.');
+    [$status, $resp] = supabase_http($fn, $token);
+    if (($status >= 200 && $status < 300) || !$failHard) return;
+    if ($status === 401) fail(401, 'Please sign in again to make a graffiti selfie.');
+    $e = json_decode($resp, true);
+    if (($e['code'] ?? '') === 'P0001') fail(429, (string)$e['message']);   // our own words from the database
+    error_log("VYBE selfie $fn $status " . substr($resp, 0, 200));
+    fail(503, 'Graffiti selfies are taking a short break. Please try again soon.');
+}
+
+function supabase_http(string $fn, string $token): array {
+    $ch = curl_init(SUPABASE_API . "/rest/v1/rpc/$fn");
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST => true,
+        CURLOPT_HTTPHEADER => ['apikey: ' . SUPABASE_PUBLIC_KEY, "Authorization: Bearer $token", 'Content-Type: application/json'],
+        CURLOPT_POSTFIELDS => '{}',
+        CURLOPT_TIMEOUT => 12,
+    ]);
+    $resp = curl_exec($ch);
+    $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    return [$status, (string)$resp];
+}
 
 function fridge_analyze(array $in): void {
     global $MODEL_FAST;

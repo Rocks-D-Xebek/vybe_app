@@ -74,6 +74,6 @@ export const api = {
     call<FridgeResult>('fridge_analyze', { imagesBase64 }, 90000),
   planChat: (messages: ChatMsg[], userContext: object) =>
     call<{ reply: string; plan: Plan | null }>('plan_chat', { messages: messages.slice(-40), userContext }, 95000),
-  avatarMakeover: (imageBase64: string) =>
-    call<{ imageBase64: string; mimeType: string }>('avatar_makeover', { imageBase64 }, 95000),
+  avatarMakeover: (imageBase64: string, token: string) =>
+    call<{ imageBase64: string; mimeType: string }>('avatar_makeover', { imageBase64, token }, 95000),
 };
