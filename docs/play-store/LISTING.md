@@ -95,8 +95,8 @@ Supabase, Google Gemini and RevenueCat work for us as service providers, so this
 
 - [ ] Working Gemini key in the server's `config.php`, with billing switched on
 - [x] `supabase/migrations/0002_safety.sql` run on the live database (report, block, private invite codes)
-- [ ] `supabase/migrations/0003_reps.sql` run on the live database (Reps challenges fail until then)
-- [ ] Website uploaded again: the privacy page now covers GPS and battle videos
+- [x] `supabase/migrations/0003_reps.sql` run on the live database
+- [x] Website uploaded again: the privacy page covers GPS and battle videos
 - [ ] GPS run and battle video tested on a phone
 - [x] Website uploaded with `/delete-account`
 - [ ] App tested on a phone: Google sign-in, email sign-in, food scan, invite link, challenge, report, block, delete account
