@@ -1,46 +1,37 @@
 // VYBE feature components: challenge badges, the user's avatar, nutrition facts, XP level bar.
 import React from 'react';
 import { View, Text, Image, Pressable } from 'react-native';
-import Svg, { Path, Circle, Defs, LinearGradient as SvgGrad, Stop, Polygon } from 'react-native-svg';
+import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../theme/ThemeContext';
 import { useApp } from '../store/AppStore';
-import { AVATARS, IMG } from '../lib/images';
+import { AVATARS, BADGE_ART, IMG } from '../lib/images';
 import { levelFor } from '../lib/levels';
-import type { Challenge } from '../lib/challenges';
+import { TIERS } from '../lib/challenges';
 import { Avatar } from './ui';
 
 /* ---------- Badge ---------- */
-export function Badge({ badge, size = 72, locked }: { badge: Challenge['badge']; size?: number; locked?: boolean }) {
+/** tier: -1 = locked (dark outline), 0 to 3 = Bronze, Silver, Gold, Diamond */
+export function Badge({ id, size = 72, tier = -1 }: { id: string; size?: number; tier?: number }) {
   const { colors } = useTheme();
-  const [c1, c2] = badge.colors;
-  const id = `g${badge.name.replace(/\W/g, '')}`;
-  const s = 100;
-  const shape = {
-    hex: <Polygon points="50,3 93,27 93,73 50,97 7,73 7,27" fill={`url(#${id})`} stroke={locked ? colors.border : '#FFFFFF'} strokeWidth={3} />,
-    shield: <Path d="M50 3 L92 17 V48 C92 74 72 90 50 97 C28 90 8 74 8 48 V17 Z" fill={`url(#${id})`} stroke={locked ? colors.border : '#FFFFFF'} strokeWidth={3} />,
-    circle: <Circle cx={50} cy={50} r={46} fill={`url(#${id})`} stroke={locked ? colors.border : '#FFFFFF'} strokeWidth={3} />,
-    star: <Polygon points="50,2 61,30 92,24 74,50 92,76 61,70 50,98 39,70 8,76 26,50 8,24 39,30" fill={`url(#${id})`} stroke={locked ? colors.border : '#FFFFFF'} strokeWidth={3} />,
-  }[badge.shape];
+  const t = TIERS[tier];
   return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center',
-      shadowColor: c1, shadowOpacity: locked ? 0 : 0.6, shadowRadius: 12, elevation: locked ? 0 : 6 }}>
-      <Svg width={size} height={size} viewBox={`0 0 ${s} ${s}`} style={{ position: 'absolute', opacity: locked ? 0.4 : 1 }}>
-        <Defs>
-          <SvgGrad id={id} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={c1} /><Stop offset="1" stopColor={c2} />
-          </SvgGrad>
-        </Defs>
-        {shape}
-      </Svg>
-      <MaterialCommunityIcons name={badge.icon as any} size={size * 0.4} color={locked ? 'rgba(255,255,255,0.55)' : '#FFFFFF'} />
-      {locked && (
-        <View style={{ position: 'absolute', right: 0, bottom: 0, width: size * 0.34, height: size * 0.34, borderRadius: size * 0.17,
-          backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
-          <MaterialCommunityIcons name="lock" size={size * 0.18} color={colors.sub} />
-        </View>
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      {t && (
+        <Svg width={size * 1.3} height={size * 1.3} viewBox="0 0 100 100" style={{ position: 'absolute' }}>
+          <Defs><RadialGradient id={`glow${tier}`} cx="50" cy="50" r="50" gradientUnits="userSpaceOnUse">
+            <Stop offset="0.35" stopColor={t.color} stopOpacity={0.55} /><Stop offset="1" stopColor={t.color} stopOpacity={0} />
+          </RadialGradient></Defs>
+          <Circle cx={50} cy={50} r={50} fill={`url(#glow${tier})`} />
+        </Svg>
       )}
+      <Image source={BADGE_ART[id]} resizeMode="contain" style={[{ width: size, height: size }, !t && { tintColor: colors.border }]} />
+      {t ? (
+        <View style={{ position: 'absolute', bottom: -size * 0.06, backgroundColor: '#07070B', borderColor: t.color, borderWidth: 1, borderRadius: 20, paddingHorizontal: size * 0.1, paddingVertical: 1 }}>
+          <Text style={{ color: t.color, fontWeight: '900', fontSize: Math.max(8, size * 0.115), letterSpacing: 0.5 }}>{t.name.toUpperCase()}</Text>
+        </View>
+      ) : <MaterialCommunityIcons name="lock" size={size * 0.26} color={colors.sub} style={{ position: 'absolute' }} />}
     </View>
   );
 }

@@ -4,10 +4,11 @@ import { View, Text, Pressable, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { blockUser, reportUser, REPORT_REASONS } from '../lib/social';
+import { reportPost, POST_REASONS } from '../lib/feed';
 import { Sheet, Choice } from './ui';
 
-export function UserMenu({ id, name, onChanged, onUnfriend }: {
-  id: string; name: string; onChanged: () => void; onUnfriend?: () => Promise<void>;
+export function UserMenu({ id, name, post, onChanged, onUnfriend }: {
+  id: string; name: string; post?: string; onChanged: () => void; onUnfriend?: () => Promise<void>;
 }) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
@@ -38,17 +39,17 @@ export function UserMenu({ id, name, onChanged, onUnfriend }: {
       <Pressable onPress={() => setOpen(true)} hitSlop={10} accessibilityLabel={`Options for ${name}`} style={{ padding: 4 }}>
         <Ionicons name="ellipsis-vertical" size={18} color={colors.sub} />
       </Pressable>
-      <Sheet visible={open} onClose={close} title={reporting ? `Report ${name}` : name}>
+      <Sheet visible={open} onClose={close} title={reporting ? (post ? 'Report photo' : `Report ${name}`) : name}>
         {reporting ? (
           <View style={{ gap: 8 }}>
             <Text style={{ color: colors.sub, marginBottom: 4 }}>What's wrong? Our team reviews every report. {name} is not told.</Text>
-            {REPORT_REASONS.map(r => <Choice key={r.key} label={r.label} onPress={() => run(() => reportUser(id, r.key), 'Thanks, report sent')} />)}
+            {(post ? POST_REASONS : REPORT_REASONS).map(r => <Choice key={r.key} label={r.label} onPress={() => run(() => post ? reportPost(post, r.key) : reportUser(id, r.key), 'Thanks, report sent')} />)}
           </View>
         ) : (
           <View>
             {onUnfriend && <Row icon="person-remove-outline" label="Remove friend" hint="You can add each other again later" color={colors.text}
               onPress={() => run(onUnfriend, 'Friend removed')} />}
-            <Row icon="flag-outline" label="Report" hint="Tell the VYBE team about a problem" color={colors.text} onPress={() => setReporting(true)} />
+            <Row icon="flag-outline" label={post ? 'Report photo' : 'Report'} hint="Tell the VYBE team about a problem" color={colors.text} onPress={() => setReporting(true)} />
             <Row icon="ban-outline" label="Block" hint="You won't see each other, and duels between you end" color={colors.danger}
               onPress={() => run(() => blockUser(id), `${name} is blocked`)} />
           </View>

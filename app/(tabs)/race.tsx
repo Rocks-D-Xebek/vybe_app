@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Text, ScrollView, Pressable, ImageBackground, Alert } from 'react-native';
+import { View, Text, ScrollView, Pressable, ImageBackground } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,7 +13,7 @@ import { SocialRace } from '../../src/components/SocialRace';
 import { useAuth } from '../../src/store/Auth';
 import { GradientButton } from '../../src/components/GradientButton';
 import { IMG } from '../../src/lib/images';
-import { CHALLENGES, challengeStatus } from '../../src/lib/challenges';
+import { CHALLENGES, badgeCounts, challengeStatus, tierOf } from '../../src/lib/challenges';
 
 export default function Race() {
   const { colors } = useTheme();
@@ -29,9 +29,9 @@ export default function Race() {
     });
     if (newlyDone.length) {
       app.set('challenges', prev => prev.map(j => newlyDone.some(n => n.id === j.id) ? { ...j, completedAt: Date.now() } : j));
-      const names = newlyDone.map(n => CHALLENGES.find(c => c.id === n.id)?.badge.name).join(', ');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      Alert.alert('Badge unlocked! 🏅', `You earned: ${names}. +100 XP`);
+      const before = badgeCounts(app);
+      newlyDone.forEach(n => router.push({ pathname: '/badge', params: { id: n.id, count: String((before[n.id] ?? 0) + 1), fresh: '1' } }));
     }
   }, [app.meals, app.workouts, app.waterByDay]);
 
@@ -43,7 +43,8 @@ export default function Race() {
   };
   const active = CHALLENGES.filter(c => running(c.id));
   const available = CHALLENGES.filter(c => !running(c.id));
-  const earnedIds = new Set(app.challenges.filter(c => c.completedAt).map(c => c.id));
+  const counts = badgeCounts(app);
+  const tier = (id: string) => tierOf(id, counts[id] ?? 0);
   const openStreak = app.openStreak();
 
   return (
@@ -68,7 +69,7 @@ export default function Race() {
                 const st = challengeStatus(c, app, j.joinedAt);
                 return (
                   <View key={c.id} style={[card(colors), { flexDirection: 'row', gap: 14, alignItems: 'center', borderColor: c.badge.colors[0] }]}>
-                    <Badge badge={c.badge} size={58} locked={!st.done} />
+                    <Badge id={c.id} size={62} tier={tier(c.id)} />
                     <View style={{ flex: 1 }}>
                       <Text style={{ color: colors.text, fontWeight: '900', fontSize: 15 }}>{c.title}</Text>
                       <Text style={{ color: colors.sub, fontSize: 12, marginTop: 2 }}>{c.desc}</Text>
@@ -91,17 +92,17 @@ export default function Race() {
         {/* Available solo challenges */}
         <View>
           <Section title="Solo challenges" />
-          <Text style={{ color: colors.sub, marginTop: -4, marginBottom: 12 }}>Tracked from your own logs. Every challenge has its own badge.</Text>
+          <Text style={{ color: colors.sub, marginTop: -4, marginBottom: 12 }}>Tracked from your own logs. Finish one again to take its badge from Bronze to Silver, Gold and Diamond.</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
             {available.map(c => (
               <Pressable key={c.id} onPress={() => join(c.id)}
                 style={[card(colors), { width: '47.5%', alignItems: 'center', gap: 8, paddingVertical: 18 }]}>
-                <Badge badge={c.badge} size={66} locked={!earnedIds.has(c.id)} />
+                <Badge id={c.id} size={96} tier={tier(c.id)} />
                 <Text style={{ color: colors.text, fontWeight: '900', textAlign: 'center' }}>{c.title}</Text>
                 <Text style={{ color: colors.sub, fontSize: 12, textAlign: 'center', minHeight: 32 }}>{c.desc}</Text>
-                <View style={{ backgroundColor: earnedIds.has(c.id) ? colors.surface2 : colors.lime, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 7 }}>
-                  <Text style={{ color: earnedIds.has(c.id) ? colors.text : colors.onAccent, fontWeight: '900', fontSize: 12 }}>
-                    {earnedIds.has(c.id) ? 'Earned ✓ · Redo' : 'Join'}
+                <View style={{ backgroundColor: tier(c.id) >= 0 ? colors.surface2 : colors.lime, marginTop: 4, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 7 }}>
+                  <Text style={{ color: tier(c.id) >= 0 ? colors.text : colors.onAccent, fontWeight: '900', fontSize: 12 }}>
+                    {tier(c.id) < 0 ? 'Join' : tier(c.id) < 3 ? 'Go again, level up' : 'Go again'}
                   </Text>
                 </View>
               </Pressable>

@@ -55,6 +55,8 @@ interface Persisted {
   workouts: Workout[]; dayLogs: Record<string, DayLog>; profile: Profile; favourites: FavMeal[];
   challenges: ChallengeJoin[]; avatar: AvatarChoice; bannerUri: string | null; premium: boolean;
   plan: Plan | null; planStartedAt: number | null; planChat: ChatMsg[]; reminders: Reminders; openDays: string[];
+  duelWins: string[];   // ids of 1v1 challenges won
+  feedRulesOk: boolean;
   stepsByDay: Record<string, number>; healthConnected: boolean;   // from Health Connect
   removed: string[];     // ids of deleted meals/workouts, so an old cloud backup can't bring them back
   customFoods: Food[];   // foods Mr. Vyb looked up, cached for instant reuse
@@ -64,6 +66,7 @@ const DEFAULTS: Persisted = {
   onboarded: false, meals: [], waterByDay: {}, weights: [], workouts: [], dayLogs: {}, profile: DEFAULT_PROFILE,
   favourites: [], challenges: [], avatar: { kind: 'initial' }, bannerUri: null, premium: false,
   plan: null, planStartedAt: null, planChat: [], reminders: { water: false, meals: false, plan: false }, openDays: [], customFoods: [], removed: [], stepsByDay: {}, healthConnected: false,
+  duelWins: [], feedRulesOk: false,
 };
 
 type State = Persisted & {
@@ -98,6 +101,14 @@ const KEY = 'vybe-store-v3';
 const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 const mealSignature = (items: MealItem[]) => items.map(i => i.name.toLowerCase().trim()).sort().join('|');
 
+/** Every finished try is kept (they decide the badge level). At most one running try per challenge: the newest. */
+function mergeChallenges(all: ChallengeJoin[]) {
+  const m = new Map<string, ChallengeJoin>();
+  all.forEach(c => { const k = c.id + c.joinedAt; if (!m.get(k)?.completedAt) m.set(k, c); });
+  const list = [...m.values()];
+  return list.filter(c => c.completedAt || !list.some(o => o.id === c.id && !o.completedAt && o.joinedAt > c.joinedAt));
+}
+
 /** Union of phone + cloud data: nothing logged on either side is lost, and deleted meals stay deleted. */
 function mergeData(d: Persisted, remote: Partial<Persisted>, cloudProfile = false): Persisted {
   const byId = <T,>(a: T[] = [], b: T[] = [], key: (x: T) => string) => {
@@ -120,7 +131,8 @@ function mergeData(d: Persisted, remote: Partial<Persisted>, cloudProfile = fals
     dayLogs: { ...(r.dayLogs ?? {}), ...d.dayLogs },
     favourites: byId(r.favourites, d.favourites, f => f.id),
     customFoods: byId(r.customFoods, d.customFoods, f => f.id),
-    challenges: byId(r.challenges, d.challenges, c => c.id + (c.completedAt ? ':done' : ':run')),
+    challenges: mergeChallenges([...(r.challenges ?? []), ...d.challenges]),
+    duelWins: [...new Set([...(r.duelWins ?? []), ...d.duelWins])],
     openDays: [...new Set([...(r.openDays ?? []), ...d.openDays])].sort().slice(-400),
     // First sign-in on this phone: the saved goals and targets win over the ones just typed at the welcome screen
     profile: d.profile.name && !(cloudProfile && r.profile?.name) ? d.profile : { ...d.profile, ...(r.profile ?? {}) },

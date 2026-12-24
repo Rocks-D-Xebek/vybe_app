@@ -33,6 +33,12 @@ Measure your distance and pace, even with your phone locked. Results go straight
 WATCHES AND HEALTH APPS
 Connect Health Connect to bring in steps, workouts, sleep and weight from apps that share with it.
 
+BADGES AND LEVELS
+Win 3D badges for challenges and duels. Take them from Bronze to Silver, Gold and Diamond.
+
+SHARE YOUR PROGRESS
+Post photos that only your VYBE friends can see. Or share photos and videos to other apps with the VYBE logo on them.
+
 BATTLE VIDEOS
 Record a set of push-ups or squats and get a clip with your score on it, ready to share.
 
@@ -100,6 +106,7 @@ Collected means it leaves the phone. All data is encrypted on the way (HTTPS). P
 | Phone location (GPS runs) | No: used on the phone only, never sent. The distance counts as fitness info | No | Distance | Yes |
 | Health info and fitness info | Yes | No | App features, backup | Yes |
 | Photos (food, fridge, label, avatar) | Yes, processed and not stored by us | No | App features | Yes |
+| Photos posted to friends, captions, likes | Yes, stored until deleted | No: the user chooses to show them to friends | Social features | Yes |
 | Messages to Mr. Vyb | Yes, as other user content | No | App features | Yes |
 | Purchase history | Yes, once Premium is live | No | Premium | Yes |
 
@@ -112,6 +119,11 @@ Supabase, Google Gemini and RevenueCat work for us as service providers, so this
 - [x] `supabase/migrations/0003_reps.sql` run on the live database
 - [x] Website uploaded again: the privacy page covers GPS and battle videos
 - [x] Website uploaded with the Health Connect text
+- [ ] `supabase/migrations/0004_feed.sql` run on the live database (friends' photos)
+- [ ] Website uploaded with the friends' photos text (privacy and terms)
+- [ ] Someone checks Supabase → Table Editor → `post_reports` and `user_reports` every day. To take a photo down, set `hidden` to true in `posts`
+- [ ] Content rating form: say yes to "users can interact" and "users can share content"
+- [ ] Post, like, report, delete and share with logo (photo and video) tested on a phone
 - [ ] Health Connect tested on a phone with a watch or fitness app
 - [ ] GPS run and battle video tested on a phone
 - [x] Website uploaded with `/delete-account`

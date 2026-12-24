@@ -13,6 +13,7 @@ import androidx.media3.effect.Presentation
 import androidx.media3.effect.TextureOverlay
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
@@ -30,7 +31,7 @@ class VideoStampModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("VideoStamp")
 
-    AsyncFunction("stamp") { videoUri: String, pngUri: String, promise: Promise ->
+    AsyncFunction("stamp") { videoUri: String, pngUri: String, keepSound: Boolean, promise: Promise ->
       val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
       val png = BitmapFactory.decodeFile(Uri.parse(pngUri).path) ?: throw IllegalArgumentException("Could not read the logo picture")
       val overlay = Bitmap.createScaledBitmap(png, WIDTH, HEIGHT, true)
@@ -42,8 +43,13 @@ class VideoStampModule : Module() {
         OverlayEffect(overlays)
       )
       val item = EditedMediaItem.Builder(MediaItem.fromUri(Uri.parse(videoUri)))
-        .setRemoveAudio(true)
+        .setRemoveAudio(!keepSound)
         .setEffects(Effects(emptyList(), effects))
+        .build()
+
+      // Many phones record in HDR. Turn it into normal colours so it looks right everywhere.
+      val composition = Composition.Builder(EditedMediaItemSequence.Builder(item).build())
+        .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
         .build()
 
       Transformer.Builder(context)
@@ -55,7 +61,7 @@ class VideoStampModule : Module() {
           }
         })
         .build()
-        .start(item, out.path)
+        .start(composition, out.path)
     }.runOnQueue(Queues.MAIN)
   }
 

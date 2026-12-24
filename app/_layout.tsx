@@ -39,6 +39,8 @@ function Root() {
         <Stack.Screen name="invite/[code]" options={{ animation: 'fade' }} />
         <Stack.Screen name="run" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="battle" options={{ animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="badge" options={{ animation: 'fade' }} />
+        <Stack.Screen name="post" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="premium" options={{ animation: 'slide_from_bottom' }} />
       </Stack>
     </>

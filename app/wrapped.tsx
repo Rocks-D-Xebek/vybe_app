@@ -90,7 +90,7 @@ export default function Wrapped() {
             )}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 18 }}>
               <Bolt size={16} />
-              <Text style={{ color: '#CFCFDA', fontSize: 12, fontWeight: '700' }}>Tracked with VYBE · Move different.</Text>
+              <Text style={{ color: '#CFCFDA', fontSize: 12, fontWeight: '700' }}>Tracked with VYBE · govybe.fit</Text>
             </View>
           </LinearGradient>
         </View>

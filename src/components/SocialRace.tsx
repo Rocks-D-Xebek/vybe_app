@@ -1,5 +1,5 @@
 // Race tab: 1v1 / group challenges with friends, monthly limits, leaderboards.
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { View, Text, Pressable, ActivityIndicator } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
@@ -8,6 +8,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { useAuth } from '../store/Auth';
 import { useApp } from '../store/AppStore';
 import { cloudReady } from '../lib/supabase';
+import { DUEL_ID, tierOf } from '../lib/challenges';
 import { myChallenges, leaderboard, avatarSource, flagOf, timeLeft, ACTIVITIES, Challenge, Member, LeaderRow } from '../lib/social';
 import { Avatar, Choice, Crown } from './ui';
 import { UserMenu } from './UserMenu';
@@ -23,9 +24,20 @@ export function SocialRace() {
   const [scope, setScope] = useState<Scope>('friends');
   const [board, setBoard] = useState<LeaderRow[] | null>(null);
 
+  const winsRef = useRef(app.duelWins);
+  winsRef.current = app.duelWins;
+
   const load = useCallback(async (s: Scope = scope) => {
     if (!me) return;
-    myChallenges(me).then(setList).catch(() => setList([]));
+    myChallenges(me).then(l => {
+      setList(l);
+      // A win counts for the badge only if you actually scored
+      const wins = l.filter(x => x.c.kind === 'duel' && x.c.status === 'finished' && x.c.winner === me && x.members.some(m => m.user_id === me && m.progress > 0)).map(x => x.c.id);
+      const had = winsRef.current, all = [...new Set([...had, ...wins])];
+      if (all.length === had.length) return;
+      app.set('duelWins', all);
+      if (tierOf(DUEL_ID, all.length) > tierOf(DUEL_ID, had.length)) router.push({ pathname: '/badge', params: { id: DUEL_ID, count: String(all.length), fresh: '1' } });
+    }).catch(() => setList([]));
     leaderboard(s).then(setBoard).catch(() => setBoard([]));
     auth.refresh().catch(() => {});
   }, [me, scope]);

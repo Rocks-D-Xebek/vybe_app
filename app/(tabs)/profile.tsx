@@ -10,10 +10,11 @@ import { useTheme, ThemeMode, FONT } from '../../src/theme/ThemeContext';
 import { useApp, Reminders } from '../../src/store/AppStore';
 import { Logo, Sheet, Choice } from '../../src/components/ui';
 import { MyAvatar, LevelBar, Badge } from '../../src/components/vybe';
-import { AVATARS, IMG } from '../../src/lib/images';
+import { AVATARS, BADGE_ART, IMG } from '../../src/lib/images';
 import { api } from '../../src/lib/api';
 import { toUploadBase64 } from '../../src/lib/image';
-import { CHALLENGES } from '../../src/lib/challenges';
+import { badgeCounts, badgeInfo, tierOf } from '../../src/lib/challenges';
+import { clearMyPhotos } from '../../src/lib/feed';
 import { ensurePermission, applyReminders } from '../../src/lib/reminders';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { HealthCard } from '../../src/components/HealthCard';
@@ -36,7 +37,8 @@ export default function Profile() {
   const [blocked, setBlocked] = useState<Awaited<ReturnType<typeof myBlocks>> | null>(null);
   useEffect(() => { if (showBlocked) { setBlocked(null); myBlocks().then(setBlocked).catch(() => setBlocked([])); } }, [showBlocked]);
 
-  const earned = app.challenges.filter(c => c.completedAt).map(c => CHALLENGES.find(x => x.id === c.id)).filter(Boolean);
+  const counts = badgeCounts(app);
+  const earned = Object.keys(counts);
 
   async function usePhoto() {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -134,18 +136,16 @@ export default function Profile() {
       {/* Badges */}
       <View style={card(colors)}>
         <Text style={title(colors)}>My badges</Text>
-        {earned.length === 0 ? (
-          <Text style={{ color: colors.sub }}>Finish a challenge in Race to earn your first badge 🏅</Text>
-        ) : (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-            {earned.map(c => c && (
-              <View key={c.id} style={{ alignItems: 'center', width: 80 }}>
-                <Badge badge={c.badge} size={64} />
-                <Text style={{ color: colors.text, fontSize: 11, fontWeight: '700', textAlign: 'center', marginTop: 6 }}>{c.badge.name}</Text>
-              </View>
-            ))}
-          </View>
-        )}
+        {earned.length === 0 && <Text style={{ color: colors.sub, marginBottom: 12 }}>Finish a challenge in Race to earn your first badge 🏅</Text>}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 18 }}>
+          {Object.keys(BADGE_ART).sort((a, b) => tierOf(b, counts[b] ?? 0) - tierOf(a, counts[a] ?? 0)).map(id => (
+            <Pressable key={id} onPress={() => counts[id] ? router.push({ pathname: '/badge', params: { id, count: String(counts[id]) } }) : router.push('/(tabs)/race')}
+              style={{ alignItems: 'center', width: '33.3%' }}>
+              <Badge id={id} size={84} tier={tierOf(id, counts[id] ?? 0)} />
+              <Text style={{ color: counts[id] ? colors.text : colors.sub, fontSize: 11, fontWeight: '700', textAlign: 'center', marginTop: 9 }}>{badgeInfo(id)?.name}</Text>
+            </Pressable>
+          ))}
+        </View>
       </View>
 
       {/* Insights + Wrapped */}
@@ -201,7 +201,7 @@ export default function Profile() {
             <Pressable onPress={() => Alert.alert('Delete account?', 'This permanently deletes your VYBE account, friends, challenges and cloud backup. Data on this phone stays until you uninstall.', [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Delete forever', style: 'destructive', onPress: async () => {
-                try { await rpc('delete_my_account'); await AsyncStorage.removeItem(OWNER_KEY); await auth.signOut(); Alert.alert('Account deleted'); }
+                try { await clearMyPhotos(auth.session!.user.id); await rpc('delete_my_account'); await AsyncStorage.removeItem(OWNER_KEY); await auth.signOut(); Alert.alert('Account deleted'); }
                 catch (e: any) { Alert.alert('Could not delete', e?.message ?? 'Try again'); }
               } }])}>
               <Text style={{ color: colors.danger, fontSize: 12, fontWeight: '700', textAlign: 'center' }}>Delete my account</Text>

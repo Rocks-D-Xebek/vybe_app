@@ -1,4 +1,4 @@
-// Community: invite friends, start battles and share your week. (A public feed can come later, with moderation.)
+// Community: invite friends, start battles and share your week. Friends' photos below.
 import React from 'react';
 import { View, Text, ScrollView, Pressable, ImageBackground, Share } from 'react-native';
 import { router } from 'expo-router';
@@ -8,6 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../../src/components/ui';
 import { IMG } from '../../src/lib/images';
 import { useTheme, FONT } from '../../src/theme/ThemeContext';
+import { Feed } from '../../src/components/Feed';
+import { GradientButton } from '../../src/components/GradientButton';
 import { useApp } from '../../src/store/AppStore';
 import { useAuth } from '../../src/store/Auth';
 import { INVITE_BASE } from '../../src/lib/supabase';
@@ -49,6 +51,8 @@ export default function Community() {
         </ImageBackground>
       </View>
 
+      <GradientButton title="Share a photo or video" icon="camera" variant="neon" onPress={() => router.push('/post')} />
+
       <LinearGradient colors={['#14142A', '#0B0B12']} style={{ borderRadius: 22, padding: 16, borderWidth: 1.5, borderColor: '#C8FF00', gap: 10 }}>
         <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900' }}>Bring your squad</Text>
         <Text style={{ color: '#D8D8E4', lineHeight: 20 }}>
@@ -80,6 +84,8 @@ export default function Community() {
         </View>
         <Ionicons name="share-outline" size={20} color={colors.lime} />
       </Pressable>
+
+      <Feed />
     </ScrollView>
   );
 }

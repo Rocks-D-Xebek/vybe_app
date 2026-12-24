@@ -29,6 +29,11 @@ const STYLE =
   'small doodled crowns and lightning bolts, high contrast, energetic, premium mobile app artwork';
 const NO_TEXT = 'absolutely no text, no letters, no words, no logos, no watermark';
 
+// The app uses badge-*.webp: these pictures with the black background cut out, 384 px.
+const BADGE = (what, color) => `Game achievement medal emblem, ${what}, sculpted in polished 3D metal and glowing ${color} enamel, ornate bevelled edges, wings and spikes, ` +
+  'battle-royale rank insignia style, dramatic rim light, glossy reflections, ultra detailed 3D render, perfectly centered, front view, fills most of the frame, plain pure black background, ' +
+  'absolutely no text, no letters, no numbers, no words, no watermark';
+
 export const IMAGES = [
   { name: 'mrvyb', w: 1024, h: 1024,
     prompt: `Friendly AI fitness coach mascot: a cute robot with a smooth black visor face showing two glowing lime-green happy eyes and a smile, wearing a black hoodie with neon lime trim and headphones, giving a thumbs up, centered character portrait, ${STYLE}, ${NO_TEXT}` },
@@ -60,6 +65,16 @@ export const IMAGES = [
     name, w: 512, h: 512,
     prompt: `Stylized illustrated profile avatar of a ${who}, friendly confident smile, head and shoulders, centered, neon purple and lime rim light, solid dark background, Gen-Z comic illustration style, ${NO_TEXT}`,
   })),
+  { name: 'badge-walk-300', w: 512, h: 512, prompt: BADGE('a winged sneaker striding on a city street', 'electric cyan and blue') },
+  { name: 'badge-run-5', w: 512, h: 512, prompt: BADGE('a sprinting runner silhouette with speed trails', 'neon lime green') },
+  { name: 'badge-run-100', w: 512, h: 512, prompt: BADGE('a lightning bolt bursting through a stopwatch', 'golden orange') },
+  { name: 'badge-gym-12', w: 512, h: 512, prompt: BADGE('a roaring gorilla head gripping a barbell', 'royal purple') },
+  { name: 'badge-burn-3000', w: 512, h: 512, prompt: BADGE('a fierce phoenix made of flames', 'fiery red and orange') },
+  { name: 'badge-water-7', w: 512, h: 512, prompt: BADGE('a water dragon curled around a big water drop', 'aqua cyan') },
+  { name: 'badge-protein-5', w: 512, h: 512, prompt: BADGE('a flexed muscular arm on a shield', 'hot magenta') },
+  { name: 'badge-log-14', w: 512, h: 512, prompt: BADGE('a jewelled king crown above crossed forks', 'gold and purple') },
+  { name: 'badge-yoga-7', w: 512, h: 512, prompt: BADGE('a meditating figure inside a lotus flower', 'emerald green') },
+  { name: 'badge-duel', w: 512, h: 512, prompt: BADGE('two crossed swords in front of a champion trophy', 'lime green and magenta') },
 ];
 
 async function generate(img, modelKey) {
