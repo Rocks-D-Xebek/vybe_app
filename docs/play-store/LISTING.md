@@ -33,9 +33,6 @@ Walk, run, lift, stretch, drink water and log meals to unlock badges.
 TRACK YOUR DAY
 Water, workouts, weight, sleep and mood in one place, with streaks and XP levels. Use the app without an account, or sign in to back up your progress.
 
-VYBE PREMIUM
-Get a personal AI food and workout plan, challenge anyone in any country, create group battles and play without monthly limits. Premium is a subscription billed through Google Play. Cancel any time in Play Store > Payments & subscriptions.
-
 IMPORTANT
 VYBE is not a medical device and does not diagnose, treat, cure or prevent any medical condition. Calories, nutrition and AI advice are estimates and can be wrong. Talk to a doctor or another qualified professional for medical advice, diagnosis or treatment, and before you change your diet or exercise.
 
@@ -43,8 +40,15 @@ Privacy: https://govybe.fit/privacy
 Help: support@govybe.fit
 ```
 
+**Add this paragraph only when Premium can really be bought** (version 1 launches without it):
+
+```
+VYBE PREMIUM
+Get a personal AI food and workout plan, challenge anyone in any country, create group battles and play without monthly limits. Premium is a subscription billed through Google Play. Cancel any time in Play Store > Payments & subscriptions.
+```
+
 **Graphics in this folder:** `icon-512.png`, `feature-graphic-1024x500.png`.
-**Screenshots still needed:** at least 2, better 5-6, taken on a phone with the final app: Home, food scan result, food calculator, Mr. Vyb, Race, Community. Use your own real data, not other people's names or photos.
+**Screenshots:** six in `screenshots/` (1080 x 1920), made from the app's browser version with made-up demo data. Add one of Mr. Vyb and one food scan from a phone once the AI key works, and replace any that look different on the phone.
 
 **Category:** Health & Fitness. **Contact email:** support@govybe.fit. **Website:** https://govybe.fit
 
@@ -86,12 +90,15 @@ Supabase, Google Gemini and RevenueCat work for us as service providers, so this
 - [ ] App tested on a phone: Google sign-in, email sign-in, food scan, invite link, challenge, report, block, delete account
 - [ ] Supabase reachable on Jio and Airtel mobile data
 - [ ] Own email sender (SMTP) in Supabase: the built-in one only sends a few emails per hour
-- [ ] **Decide the Play Console account type first.** Google says "Health apps, such as medical apps and human subjects research apps" must use an *organization* account, and elsewhere counts fitness and nutrition trackers as health apps. It does not say clearly whether a non-medical tracker is included. An organization account needs a registered business and a free D-U-N-S number. Ask Google in writing before paying: https://support.google.com/googleplay/android-developer/gethelp (rule: https://support.google.com/googleplay/android-developer/answer/13634885)
-- [ ] Play Console developer account, identity checked
+- [ ] **Account type.** The owner has a personal account (VibeNews is in closed testing there) and a D-U-N-S number.
+  - Google may require an *organization* account for health apps, and does not say clearly whether a fitness tracker counts: https://support.google.com/googleplay/android-developer/answer/13634885
+  - A personal account can be changed to an organization account. It needs a verified organization website and a payments profile whose name and address match D&B. It cannot be changed back: https://support.google.com/googleplay/android-developer/answer/16260648
+  - Google says to wait at least 72 hours after the change before submitting a new app.
+  - Google's pages do not say what happens to a running closed test. Ask support in Play Console before changing.
 - [ ] RevenueCat key in `app.json`, products made in Play Console
 - [ ] Store build: `npx eas-cli build -p android --profile production` (turns off the Premium test switch automatically)
 - [ ] The Google Play signing key needs no change for Google sign-in, because VYBE signs in through the browser
 - [ ] Reviewer login: an email account reviewers can open without your phone
 - [ ] Personal accounts only: closed test with 12 or more testers opted in for 14 days in a row, then apply for production
-- [ ] Screenshots
+- [x] Screenshots (six; a phone version is better if anything looks different)
 - [ ] Check new reports regularly: Supabase > Table Editor > `user_reports`
