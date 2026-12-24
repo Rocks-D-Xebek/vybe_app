@@ -111,7 +111,7 @@ Supabase, Google Gemini and RevenueCat work for us as service providers, so this
 - [x] `supabase/migrations/0002_safety.sql` run on the live database (report, block, private invite codes)
 - [x] `supabase/migrations/0003_reps.sql` run on the live database
 - [x] Website uploaded again: the privacy page covers GPS and battle videos
-- [ ] Website uploaded with the Health Connect text
+- [x] Website uploaded with the Health Connect text
 - [ ] Health Connect tested on a phone with a watch or fitness app
 - [ ] GPS run and battle video tested on a phone
 - [x] Website uploaded with `/delete-account`
