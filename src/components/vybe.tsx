@@ -8,6 +8,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { useApp } from '../store/AppStore';
 import { AVATARS, BADGE_ART, IMG } from '../lib/images';
 import { levelFor } from '../lib/levels';
+import { aiAvatarUrl } from '../lib/avatar';
 import { TIERS } from '../lib/challenges';
 import { Avatar } from './ui';
 
@@ -40,7 +41,7 @@ export function Badge({ id, size = 72, tier = -1 }: { id: string; size?: number;
 export function MyAvatar({ size = 42, ring, onPress }: { size?: number; ring?: string; onPress?: () => void }) {
   const { avatar, profile } = useApp();
   const src = avatar.kind === 'preset' ? (avatar.index === -1 ? IMG.mrvyb : AVATARS[avatar.index])
-    : avatar.kind === 'photo' ? { uri: avatar.uri } : undefined;
+    : avatar.kind === 'photo' ? { uri: avatar.uri } : avatar.kind === 'ai' ? { uri: aiAvatarUrl(avatar.avatar) } : undefined;
   const el = <Avatar source={src} name={profile.name} size={size} ring={ring} />;
   return onPress ? <Pressable onPress={onPress}>{el}</Pressable> : el;
 }

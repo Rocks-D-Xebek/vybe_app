@@ -1,6 +1,7 @@
 // Friends feed (Supabase). Photos sit in a private bucket: only the owner and accepted friends can open them.
 import { supabase, rpc } from './supabase';
 import { toUploadBase64 } from './image';
+import { clearAvatars } from './avatar';
 
 export interface Post {
   id: string; user_id: string; username: string | null; display_name: string; avatar: string | null; photo: string; caption: string | null;
@@ -45,6 +46,7 @@ export const reportPost = (id: string, reason: string) => rpc('report_post', { p
 
 /** Used before deleting the account: the database cannot delete the photo files itself. */
 export async function clearMyPhotos(me: string) {
+  await clearAvatars(me);
   for (;;) {
     const { data, error } = await files().list(me, { limit: 100 });
     if (error) throw error;

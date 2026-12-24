@@ -8,9 +8,11 @@ import { useApp } from '../src/store/AppStore';
 import { useAuth } from '../src/store/Auth';
 import { ScreenHeader, Choice } from '../src/components/ui';
 import { GradientButton } from '../src/components/GradientButton';
+import { NeonRoute } from '../src/components/NeonRoute';
+import { RaceTrack } from '../src/components/RaceTrack';
 import { GPS_ACTIVITIES, GpsActivity, GpsRun, currentRun, startRun, stopTracking, clearRun, clock, pace } from '../src/lib/gps';
 import { kcalFor } from '../src/lib/workouts';
-import { addEntry, myChallenges, Challenge } from '../src/lib/social';
+import { addEntry, myChallenges, Challenge, Member } from '../src/lib/social';
 
 export default function Run() {
   const { colors } = useTheme();
@@ -30,6 +32,18 @@ export default function Run() {
     return () => clearInterval(t);
   }, []);
 
+  // Live challenges this run counts for, so you can see friends on the race track while you move
+  const [races, setRaces] = useState<{ c: Challenge; members: Member[] }[]>([]);
+  const matching = async (a: GpsActivity) => !me ? [] : (await myChallenges(me)).filter(({ c, members }) => c.status === 'active'
+    && (c.activity === a || c.activity === 'any') && new Date(c.ends_at!).getTime() > Date.now() && members.some(m => m.user_id === me && m.status === 'accepted'));
+  useEffect(() => {
+    if (!run) { setRaces([]); return; }
+    const load = () => { matching(run.activity).then(setRaces).catch(() => {}); };
+    load();
+    const t = setInterval(load, 60000);
+    return () => clearInterval(t);
+  }, [run?.startedAt, me]);
+
   async function start() {
     if (Platform.OS === 'web') { Alert.alert('Phone only', 'GPS tracking works in the app on your phone.'); return; }
     setBusy(true);
@@ -41,14 +55,15 @@ export default function Run() {
   const minutes = run ? Math.round(run.movingMs / 60000) : 0;
   const kcal = kcalFor(kind.workout, minutes, app.profile.currentWeightKg);
 
+  const km = Math.round((run?.meters ?? 0) / 10) / 100;
+  const value = (c: Challenge) => c.metric === 'km' ? km : c.metric === 'minutes' ? minutes : c.metric === 'kcal' ? kcal : c.metric === 'sessions' ? 1 : 0;
+  const race = races.find(r => r.c.metric !== 'reps' && r.members.filter(m => m.status === 'accepted').length > 1);
+
   async function finish(r: GpsRun) {
     setBusy(true);
     try {
       await stopTracking();
-      const km = Math.round(r.meters / 10) / 100;
-      const value = (c: Challenge) => c.metric === 'km' ? km : c.metric === 'minutes' ? minutes : c.metric === 'kcal' ? kcal : c.metric === 'sessions' ? 1 : 0;
-      const live = me ? (await myChallenges(me)).filter(({ c, members }) => c.status === 'active' && (c.activity === r.activity || c.activity === 'any')
-        && new Date(c.ends_at!).getTime() > Date.now() && members.some(m => m.user_id === me && m.status === 'accepted') && value(c) > 0) : [];
+      const live = (await matching(r.activity)).filter(({ c }) => value(c) > 0);
       for (const { c } of live) {
         if (posted.current.has(c.id)) continue;
         await addEntry(c.id, value(c), `${km} km ${kind.label.toLowerCase()}`, 'gps');
@@ -94,8 +109,14 @@ export default function Run() {
             {stat('moving time', run ? clock(run.movingMs) : '00:00')}
             {stat('min / km', run ? pace(run) : '--:--')}
           </View>
-          {run && !run.last && <Text style={{ color: colors.cyan, textAlign: 'center', fontWeight: '700' }}>Looking for GPS. Step outside for a better signal.</Text>}
         </View>
+        {run && <NeonRoute run={run} />}
+        {race && (
+          <View style={{ gap: 8 }}>
+            <Text style={{ color: colors.text, fontWeight: '900', fontSize: 16 }}>{race.c.title}</Text>
+            <RaceTrack c={race.c} members={race.members} me={me} extra={posted.current.has(race.c.id) || race.c.metric === 'sessions' ? 0 : value(race.c)} />
+          </View>
+        )}
         {run ? (
           <>
             <GradientButton title="Finish and save" icon="checkmark" variant="neon" busy={busy} onPress={askFinish} />
@@ -105,7 +126,7 @@ export default function Run() {
           </>
         ) : <GradientButton title={`Start ${kind.label.toLowerCase()}`} icon="play" variant="neon" busy={busy} onPress={start} />}
         <Text style={{ color: colors.sub, fontSize: 12, textAlign: 'center', lineHeight: 18 }}>
-          You can lock your phone while it counts. VYBE uses your location only until you tap Finish, and never saves your route.
+          You can lock your phone while it counts. Your route stays on this phone and is deleted when you finish. Friends see only your score, never where you are.
         </Text>
       </ScrollView>
     </View>

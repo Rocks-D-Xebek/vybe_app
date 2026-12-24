@@ -7,7 +7,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, ThemeMode, FONT } from '../../src/theme/ThemeContext';
-import { useApp, Reminders } from '../../src/store/AppStore';
+import { useApp, Reminders, AvatarChoice } from '../../src/store/AppStore';
 import { Logo, Sheet, Choice } from '../../src/components/ui';
 import { MyAvatar, LevelBar, Badge } from '../../src/components/vybe';
 import { AVATARS, BADGE_ART, IMG } from '../../src/lib/images';
@@ -15,6 +15,8 @@ import { api } from '../../src/lib/api';
 import { toUploadBase64 } from '../../src/lib/image';
 import { badgeCounts, badgeInfo, tierOf } from '../../src/lib/challenges';
 import { clearMyPhotos } from '../../src/lib/feed';
+import { clearAvatars } from '../../src/lib/avatar';
+import { AvatarMaker } from '../../src/components/AvatarMaker';
 import { PERSONAL_FOR_ALL } from '../../src/lib/personal';
 import { ensurePermission } from '../../src/lib/reminders';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -34,6 +36,7 @@ export default function Profile() {
   const [name, setName] = useState(profile.name);
   const [pickAvatar, setPickAvatar] = useState(false);
   const [making, setMaking] = useState(false);
+  const [cutFrom, setCutFrom] = useState<string | null>(null);   // banner picture being cut into an avatar
   const [showBlocked, setShowBlocked] = useState(false);
   const [blocked, setBlocked] = useState<Awaited<ReturnType<typeof myBlocks>> | null>(null);
   useEffect(() => { if (showBlocked) { setBlocked(null); myBlocks().then(setBlocked).catch(() => setBlocked([])); } }, [showBlocked]);
@@ -51,6 +54,19 @@ export default function Profile() {
     app.set('avatar', { kind: 'photo', uri: dest });
     setPickAvatar(false);
   }
+
+  /** Avatars other people can see are saved online too; a replaced AI picture is deleted there */
+  async function saveAvatar(choice: AvatarChoice, online: string | null) {
+    if (auth.session) {
+      await auth.saveProfile({ avatar: online });
+      await clearAvatars(auth.session.user.id, online ?? undefined).catch(() => {});
+    }
+    app.set('avatar', choice);
+  }
+  const pick = (choice: AvatarChoice, online: string | null) => {
+    setPickAvatar(false);
+    saveAvatar(choice, online).catch((e: any) => Alert.alert('Avatar not changed', e?.message ?? 'Check your internet and try again.'));
+  };
 
   async function makeover(fromCamera: boolean) {
     if (!supabase || !auth.session) {
@@ -77,7 +93,8 @@ export default function Profile() {
       const dest = FileSystem.documentDirectory + `banner-${Date.now()}.${ext}`;
       await FileSystem.writeAsStringAsync(dest, res.imageBase64, { encoding: 'base64' });
       app.set('bannerUri', dest);
-      Alert.alert('Looking fresh 🔥', 'Your graffiti banner is now on your Home screen.');
+      Alert.alert('Looking fresh 🔥', 'Your graffiti banner is now on your Home screen. Want it as your avatar too?', [
+        { text: 'Not now', style: 'cancel' }, { text: 'Make my avatar', onPress: () => setCutFrom(dest) }]);
     } catch (e: any) {
       Alert.alert('Makeover failed', e?.message ?? 'Try again with a clear, well-lit photo of your face.');
     }
@@ -129,7 +146,7 @@ export default function Profile() {
           <Choice flex label="✨ Graffiti selfie" selected onPress={() => makeover(true)} />
           <Choice flex label="From gallery" onPress={() => makeover(false)} />
         </View>
-        <Text style={{ color: colors.sub, fontSize: 12, backgroundColor: colors.surface, paddingHorizontal: 14, paddingBottom: 12 }}>1 free graffiti selfie every month</Text>
+        <Text style={{ color: colors.sub, fontSize: 12, backgroundColor: colors.surface, paddingHorizontal: 14, paddingBottom: 12 }}>1 free graffiti selfie every month: your Home banner and your AI avatar</Text>
       </View>
 
       <View style={card(colors)}><LevelBar /></View>
@@ -335,12 +352,15 @@ export default function Profile() {
 
       {/* Avatar picker */}
       <Sheet visible={pickAvatar} onClose={() => setPickAvatar(false)} title="Pick your look">
+        <View style={{ marginBottom: 14 }}>
+          <Choice selected label={app.bannerUri && auth.session ? '✨ Avatar from my graffiti selfie' : '✨ Make my AI avatar'}
+            onPress={() => { setPickAvatar(false); if (app.bannerUri && auth.session) setCutFrom(app.bannerUri); else makeover(true); }} />
+        </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }}>
           {[...AVATARS.map((a, i) => ({ src: a, i })), { src: IMG.mrvyb, i: -1 }].map(({ src, i }) => {
             const sel = app.avatar.kind === 'preset' && app.avatar.index === i;
             return (
-              <Pressable key={i} onPress={() => { app.set('avatar', { kind: 'preset', index: i }); setPickAvatar(false);
-                if (auth.session) auth.saveProfile({ avatar: i === -1 ? 'mrvyb' : `preset:${i}` }).catch(() => {}); }}>
+              <Pressable key={i} onPress={() => pick({ kind: 'preset', index: i }, i === -1 ? 'mrvyb' : `preset:${i}`)}>
                 <Image source={src} style={{ width: 70, height: 70, borderRadius: 35, borderWidth: 3, borderColor: sel ? colors.lime : 'transparent' }} />
               </Pressable>
             );
@@ -348,9 +368,11 @@ export default function Profile() {
         </View>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
           <Choice flex label="📷 Use my photo" selected onPress={usePhoto} />
-          <Choice flex label="Initial only" onPress={() => { app.set('avatar', { kind: 'initial' }); setPickAvatar(false); }} />
+          <Choice flex label="Initial only" onPress={() => pick({ kind: 'initial' }, null)} />
         </View>
+        <Text style={{ color: colors.sub, fontSize: 12, textAlign: 'center', marginTop: 8 }}>Your own photo shows only on this phone. Other people keep seeing your last avatar.</Text>
       </Sheet>
+      <AvatarMaker uri={cutFrom} me={auth.session?.user.id ?? ''} onClose={() => setCutFrom(null)} onSave={a => saveAvatar({ kind: 'ai', avatar: a }, a)} />
     </ScrollView>
   );
 }

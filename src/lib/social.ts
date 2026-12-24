@@ -1,6 +1,7 @@
 // Friends, challenges and leaderboards (Supabase). All rules are enforced by the database functions.
 import { supabase, rpc, CloudProfile } from './supabase';
 import { AVATARS, IMG } from './images';
+import { aiAvatarUrl } from './avatar';
 
 export type PublicProfile = Pick<CloudProfile, 'id' | 'username' | 'display_name' | 'avatar' | 'city' | 'country' | 'xp' | 'is_premium'>;
 const PUBLIC = 'id, username, display_name, avatar, city, country, xp, is_premium';
@@ -10,7 +11,7 @@ export function avatarSource(avatar?: string | null) {
   if (avatar === 'mrvyb') return IMG.mrvyb;
   const m = /^preset:(\d+)$/.exec(avatar);
   if (m) return AVATARS[Number(m[1])];
-  if (avatar.startsWith('https://')) return { uri: avatar };
+  if (avatar.startsWith('ai:')) return { uri: aiAvatarUrl(avatar) };
   return undefined;
 }
 
@@ -50,7 +51,7 @@ export const removeFriend = async (me: string, id: string) => {
   await supabase?.from('friendships').delete().or(`and(requester.eq.${me},addressee.eq.${id}),and(requester.eq.${id},addressee.eq.${me})`);
 };
 export const REPORT_REASONS = [
-  { key: 'name', label: 'Offensive name' }, { key: 'harassment', label: 'Harassment' }, { key: 'cheating', label: 'Cheating' },
+  { key: 'name', label: 'Offensive name' }, { key: 'picture', label: 'Bad profile picture' }, { key: 'harassment', label: 'Harassment' }, { key: 'cheating', label: 'Cheating' },
   { key: 'spam', label: 'Spam or fake account' }, { key: 'other', label: 'Something else' },
 ] as const;
 export const blockUser = (id: string) => rpc('block_user', { p_user: id });

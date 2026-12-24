@@ -8,6 +8,7 @@ import { useAuth } from '../../src/store/Auth';
 import { useApp } from '../../src/store/AppStore';
 import { ScreenHeader, Avatar, Crown, Choice } from '../../src/components/ui';
 import { UserMenu } from '../../src/components/UserMenu';
+import { RaceTrack } from '../../src/components/RaceTrack';
 import { dayKey } from '../../src/lib/dates';
 import { challengeDetail, respondChallenge, addEntry, flagEntry, avatarSource, flagOf, timeLeft, ACTIVITIES, Challenge, Member, Entry, PublicProfile } from '../../src/lib/social';
 
@@ -87,6 +88,8 @@ export default function ChallengeDetail() {
             <View style={{ flex: 1 }}><Choice flex label="Decline" onPress={async () => { await respondChallenge(c.id, false).catch(() => {}); router.back(); }} /></View>
           </View>
         )}
+
+        {c.status !== 'pending' && c.status !== 'cancelled' && <RaceTrack c={c} members={members} me={me} />}
 
         {/* Standings */}
         <View style={card(colors)}>

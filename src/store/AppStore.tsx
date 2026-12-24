@@ -30,7 +30,7 @@ export type Mood = 'great' | 'good' | 'okay' | 'low' | 'stressed';
 export interface DayLog { sleepHrs?: number; mood?: Mood }
 export interface FavMeal { id: string; name: string; items: MealItem[] }
 export interface ChallengeJoin { id: string; joinedAt: number; completedAt?: number }
-export type AvatarChoice = { kind: 'initial' } | { kind: 'preset'; index: number } | { kind: 'photo'; uri: string };
+export type AvatarChoice = { kind: 'initial' } | { kind: 'preset'; index: number } | { kind: 'photo'; uri: string } | { kind: 'ai'; avatar: string };
 export interface Reminders { water: boolean; meals: boolean; plan: boolean; duels: boolean }
 export type ChatMsg = { role: 'user' | 'model'; text: string };
 

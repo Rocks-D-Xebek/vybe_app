@@ -1,4 +1,4 @@
-// GPS runs, walks and rides. Only the distance and time are kept: the route is never saved or sent anywhere.
+// GPS runs, walks and rides. The route stays on the phone while you move and is deleted at the end: only distance and time are kept.
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -11,7 +11,9 @@ export const GPS_ACTIVITIES: { key: GpsActivity; label: string; icon: string; wo
   { key: 'cycling', label: 'Ride', icon: 'bike', workout: 'Cycling', maxSpeed: 22 },   // metres per second
 ];
 interface Point { lat: number; lon: number; t: number }
-export interface GpsRun { activity: GpsActivity; startedAt: number; meters: number; movingMs: number; last: Point | null }
+export interface GpsRun { activity: GpsActivity; startedAt: number; meters: number; movingMs: number; last: Point | null;
+  /** Route so far, for the live drawing. Never sent anywhere. gap = metres between points */
+  path?: { lat: number; lon: number }[]; gap?: number }
 interface Fix { coords: { latitude: number; longitude: number; accuracy: number | null }; timestamp: number; mocked?: boolean }
 
 const TASK = 'vybe-gps';
@@ -23,22 +25,32 @@ export function metersBetween(a: Point, b: Point) {
   return 12742000 * Math.asin(Math.sqrt(h));
 }
 
+const MAX_POINTS = 400;
+/** Long routes keep every second point and then need points twice as far apart, so drawing stays fast */
+function addToPath(path: NonNullable<GpsRun['path']>, gap: number, p: Point) {
+  const end = path[path.length - 1];
+  if (end && metersBetween({ ...end, t: 0 }, p) < gap) return { path, gap };
+  const next = [...path, { lat: p.lat, lon: p.lon }];
+  return next.length <= MAX_POINTS ? { path: next, gap } : { path: next.filter((_, i) => i % 2 === 0), gap: gap * 2 };
+}
+
 /** Adds new GPS readings. Skips weak or fake readings, standing still, and speeds too fast for the activity (a car). */
 export function addFixes(run: GpsRun, fixes: Fix[]): GpsRun {
   const max = GPS_ACTIVITIES.find(a => a.key === run.activity)!.maxSpeed;
-  let { meters, movingMs, last } = run;
+  let { meters, movingMs, last, path = [], gap = 8 } = run;
   for (const f of fixes) {
     const acc = f.coords.accuracy ?? 999;
     if (f.mocked || acc > 30 || f.timestamp < run.startedAt) continue;
     const p = { lat: f.coords.latitude, lon: f.coords.longitude, t: f.timestamp };
-    if (!last) { last = p; continue; }
+    if (!last) { last = p; ({ path, gap } = addToPath(path, gap, p)); continue; }
     const d = metersBetween(last, p), dt = p.t - last.t;
     if (dt <= 0 || d < Math.max(5, acc / 2)) continue;   // GPS wobble while standing
     const speed = d / (dt / 1000);
     if (speed <= max) { meters += d; if (speed >= 0.4) movingMs += dt; }
     last = p;
+    ({ path, gap } = addToPath(path, gap, p));
   }
-  return { ...run, meters, movingMs, last };
+  return { ...run, meters, movingMs, last, path, gap };
 }
 
 let run: GpsRun | null = null;
