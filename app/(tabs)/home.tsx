@@ -372,6 +372,9 @@ export default function Home() {
       {/* Workout */}
       <Sheet visible={sheet === 'workout'} onClose={() => setSheet(null)} title="Track workout 🏃">
         <ScrollView style={{ maxHeight: 560 }} keyboardShouldPersistTaps="handled">
+          <View style={{ marginBottom: 14 }}>
+            <Choice label="📍 Track a run, walk or ride with GPS" onPress={() => { setSheet(null); router.push('/run'); }} />
+          </View>
           <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
             <Choice flex label="Quick" selected={!precise} onPress={() => setPrecise(false)} />
             <Choice flex label="Detailed (more precise)" selected={precise} onPress={() => setPrecise(true)} />

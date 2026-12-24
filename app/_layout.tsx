@@ -6,6 +6,7 @@ import { useFonts, PermanentMarker_400Regular } from '@expo-google-fonts/permane
 import { ThemeProvider, useTheme } from '../src/theme/ThemeContext';
 import { AppStoreProvider, useApp } from '../src/store/AppStore';
 import { AuthProvider } from '../src/store/Auth';
+import '../src/lib/gps';   // registers the GPS task, so it also works when Android restarts the app
 
 function Root() {
   const { colors, isDark } = useTheme();
@@ -36,6 +37,8 @@ function Root() {
         <Stack.Screen name="challenge/new" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="challenge/[id]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="invite/[code]" options={{ animation: 'fade' }} />
+        <Stack.Screen name="run" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="battle" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="premium" options={{ animation: 'slide_from_bottom' }} />
       </Stack>
     </>

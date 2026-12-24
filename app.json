@@ -61,6 +61,14 @@
           "icon": "./assets/images/notification-icon.png",
           "color": "#C8FF00"
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "VYBE uses your location to measure your run, walk or ride.",
+          "isAndroidForegroundServiceEnabled": true,
+          "motionUsagePermission": false
+        }
       ]
     ],
     "extra": {

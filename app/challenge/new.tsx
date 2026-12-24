@@ -20,7 +20,7 @@ export default function NewChallenge() {
   const [q, setQ] = useState('');
   const [results, setResults] = useState<PublicProfile[]>([]);
   const [activity, setActivity] = useState('run');
-  const [metric, setMetric] = useState<'minutes' | 'sessions' | 'kcal' | 'km'>('minutes');
+  const [metric, setMetric] = useState<'minutes' | 'sessions' | 'kcal' | 'km' | 'reps'>('minutes');
   const [target, setTarget] = useState('');
   const [days, setDays] = useState(7);
   const [title, setTitle] = useState('');
@@ -137,7 +137,7 @@ export default function NewChallenge() {
           </View>
           <Text style={[label(colors), { marginTop: 14 }]}>Goal (optional, empty = highest total wins)</Text>
           <TextInput value={target} onChangeText={t => setTarget(t.replace(/[^\d.]/g, ''))} keyboardType="decimal-pad"
-            placeholder={`e.g. ${metric === 'km' ? '25' : metric === 'kcal' ? '3000' : metric === 'sessions' ? '5' : '300'} ${metric}`} placeholderTextColor={colors.sub}
+            placeholder={`e.g. ${metric === 'km' ? '25' : metric === 'kcal' ? '3000' : metric === 'sessions' ? '5' : metric === 'reps' ? '100' : '300'} ${metric}`} placeholderTextColor={colors.sub}
             style={{ backgroundColor: colors.surface2, borderRadius: 12, color: colors.text, padding: 12, fontWeight: '700' }} />
           <Text style={[label(colors), { marginTop: 14 }]}>Duration</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>

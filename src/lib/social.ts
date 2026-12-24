@@ -64,7 +64,7 @@ export const acceptInvite = (code: string) => rpc<string>('accept_invite', { p_c
 /* ---------------- Challenges ---------------- */
 export interface Challenge {
   id: string; creator: string; kind: 'duel' | 'group'; title: string; activity: string;
-  metric: 'minutes' | 'sessions' | 'kcal' | 'km'; target: number | null; scope: string; duration_days: number;
+  metric: 'minutes' | 'sessions' | 'kcal' | 'km' | 'reps'; target: number | null; scope: string; duration_days: number;
   live_video: boolean; status: 'pending' | 'active' | 'finished' | 'cancelled'; starts_at: string | null; ends_at: string | null;
   winner: string | null; created_at: string;
 }
@@ -78,7 +78,7 @@ export const ACTIVITIES = [
   { key: 'any', label: 'Any workout', icon: 'lightning-bolt' },
 ];
 export const METRICS = [
-  { key: 'minutes', label: 'Minutes' }, { key: 'sessions', label: 'Sessions' }, { key: 'kcal', label: 'Calories burned' }, { key: 'km', label: 'Kilometres' },
+  { key: 'minutes', label: 'Minutes' }, { key: 'sessions', label: 'Sessions' }, { key: 'kcal', label: 'Calories burned' }, { key: 'km', label: 'Kilometres' }, { key: 'reps', label: 'Reps' },
 ] as const;
 
 export async function myChallenges(me: string): Promise<{ c: Challenge; members: Member[] }[]> {
@@ -124,7 +124,7 @@ export const createChallenge = (a: { opponents: string[]; title: string; activit
 export const randomMatch = (a: { activity: string; metric: string; target: number | null; days: number }) =>
   rpc<string>('random_match', { p_activity: a.activity, p_metric: a.metric, p_target: a.target ?? 0, p_days: a.days });
 export const respondChallenge = (id: string, accept: boolean) => rpc('respond_challenge', { p_challenge: id, p_accept: accept });
-export const addEntry = (id: string, value: number, note?: string) => rpc('add_challenge_entry', { p_challenge: id, p_value: value, p_source: 'manual', p_note: note ?? null });
+export const addEntry = (id: string, value: number, note?: string, source: 'manual' | 'gps' | 'video' = 'manual') => rpc('add_challenge_entry', { p_challenge: id, p_value: value, p_source: source, p_note: note ?? null });
 export const flagEntry = (id: number) => rpc('flag_entry', { p_entry: id });
 
 export interface LeaderRow { rank: number; id: string; username: string; display_name: string; avatar: string | null; city: string | null; country: string; xp: number; is_me: boolean }

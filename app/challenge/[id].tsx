@@ -35,7 +35,7 @@ export default function ChallengeDetail() {
   const mine = members.find(m => m.user_id === me);
   const act = ACTIVITIES.find(a => a.key === c.activity);
   const leader = members.filter(m => m.status === 'accepted')[0];
-  const unit = c.metric === 'km' ? 'km' : c.metric === 'kcal' ? 'kcal' : c.metric === 'sessions' ? 'sessions' : 'min';
+  const unit = c.metric === 'km' ? 'km' : c.metric === 'kcal' ? 'kcal' : c.metric === 'sessions' ? 'sessions' : c.metric === 'reps' ? 'reps' : 'min';
   const max = Math.max(c.target ?? 0, ...members.map(m => m.progress), 1);
 
   // Quick-add from today's logged workouts that match this challenge
@@ -126,6 +126,13 @@ export default function ChallengeDetail() {
                 ))}
               </View>
             )}
+            {['run', 'walk', 'cycling', 'any'].includes(c.activity) && c.metric !== 'reps' && (
+              <View style={{ marginTop: 10 }}><Choice label="📍 Track with GPS" selected onPress={() => router.push('/run')} /></View>
+            )}
+            {(c.metric === 'reps' || ['gym', 'any'].includes(c.activity)) && (
+              <View style={{ marginTop: 10 }}><Choice label="🎥 Record a battle video" selected={c.metric === 'reps'}
+                onPress={() => router.push({ pathname: '/battle', params: { id: c.id, title: c.title, metric: c.metric } })} /></View>
+            )}
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
               <TextInput value={value} onChangeText={t => setValue(t.replace(/[^\d.]/g, ''))} keyboardType="decimal-pad" placeholder={`${unit} done`}
                 placeholderTextColor={colors.sub} style={{ flex: 1, backgroundColor: colors.surface2, borderRadius: 12, color: colors.text, padding: 12, fontWeight: '800' }} />
@@ -135,7 +142,7 @@ export default function ChallengeDetail() {
               </Pressable>
             </View>
             <Text style={{ color: colors.sub, fontSize: 11, marginTop: 8 }}>
-              Play fair: your opponents can see and flag every entry. GPS-verified runs and live video gym battles are coming next.
+              Play fair: your opponents can see and flag every entry.
             </Text>
           </View>
         )}
@@ -148,6 +155,7 @@ export default function ChallengeDetail() {
               <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 7, opacity: e.flagged ? 0.5 : 1 }}>
                 <Text style={{ color: colors.text, flex: 1 }}>
                   <Text style={{ fontWeight: '800' }}>{e.user_id === me ? 'You' : profiles.get(e.user_id)?.display_name}</Text> +{e.value} {unit}
+                  {e.source === 'gps' ? <Text style={{ color: colors.lime }}> · 📍 GPS</Text> : e.source === 'video' ? <Text style={{ color: colors.lime }}> · 🎥 video</Text> : null}
                   {e.note ? <Text style={{ color: colors.sub }}> · {e.note}</Text> : null}
                   {e.flagged ? <Text style={{ color: colors.danger }}> · flagged</Text> : null}
                 </Text>
