@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
+import { readHealth } from '../../src/lib/health';
 import { View, Text, Pressable, ScrollView, ImageBackground, Image, TextInput, Alert } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -62,11 +64,21 @@ export default function Home() {
     return `You're on fire today, ${firstName}! Keep the vybe going 🔥`;
   })();
 
+  // Fresh health data whenever VYBE is opened
+  useEffect(() => {
+    if (!app.healthConnected) return;
+    const sync = () => { readHealth(profile.currentWeightKg).then(app.importHealth).catch(() => {}); };
+    sync();
+    const sub = AppState.addEventListener('change', s => { if (s === 'active') sync(); });
+    return () => sub.remove();
+  }, [app.healthConnected]);
+
   const progressRows = [
     { icon: 'flame' as const, color: '#FF8A00', value: Math.round(totals.calories).toLocaleString(), target: `/ ${targets.calorieTarget.toLocaleString()} kcal eaten` },
     { icon: 'water' as const, color: colors.cyan, value: (app.waterMl / 1000).toFixed(1), target: `/ ${(targets.waterTargetMl / 1000).toFixed(1)} L water` },
     { icon: 'flash' as const, color: colors.magenta, value: String(activeMin), target: `/ ${targets.activeMinTarget} min · ${burned} kcal burned` },
     { icon: 'moon' as const, color: colors.purple, value: log.sleepHrs != null ? String(log.sleepHrs) : '–', target: 'hr sleep' },
+    ...(app.healthConnected ? [{ icon: 'footsteps' as const, color: colors.lime, value: (app.stepsByDay[today] ?? 0).toLocaleString(), target: `/ ${targets.stepTarget.toLocaleString()} steps` }] : []),
   ];
 
   const focus = [

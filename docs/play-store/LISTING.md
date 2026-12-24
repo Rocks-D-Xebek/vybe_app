@@ -30,6 +30,9 @@ Add friends by @username or an invite link. Start a 1v1 challenge, log your prog
 GPS RUNS, WALKS AND RIDES
 Measure your distance and pace, even with your phone locked. Results go straight into your live challenges. Your route is never saved.
 
+WATCHES AND HEALTH APPS
+Connect Health Connect to bring in steps, workouts, sleep and weight from apps that share with it.
+
 BATTLE VIDEOS
 Record a set of push-ups or squats and get a clip with your score on it, ready to share.
 
@@ -74,6 +77,17 @@ Get a personal AI food and workout plan, challenge anyone in any country, create
 
 **Foreground service (location):** Play Console will ask about this. Choose "user-initiated location sharing / fitness tracking". Answer: *"The user taps Start to measure a run, walk or ride. VYBE shows a notification while it counts distance, including with the screen locked, and stops when the user taps Finish or Discard."* Google also wants a short screen recording of this: start a run, lock and unlock the phone, tap Finish.
 
+**Health Connect (in "Health apps"):** VYBE only reads. Paste one reason for each type:
+
+| Type | Reason |
+|---|---|
+| Steps | *Shows today's steps against the user's daily step goal on the Home screen.* |
+| Exercise | *Adds workouts from the user's watch or other apps to their VYBE workout log, active minutes and calories, and lets them add a workout to a challenge.* |
+| Sleep | *Shows hours slept on the Home screen, so the user does not have to type it.* |
+| Weight | *Updates the weight trend and the calories-burned estimate, which depends on body weight.* |
+
+Google reviews this and does not say how long it takes.
+
 ## Data safety answers
 
 Collected means it leaves the phone. All data is encrypted on the way (HTTPS). People can ask for deletion.
@@ -97,6 +111,8 @@ Supabase, Google Gemini and RevenueCat work for us as service providers, so this
 - [x] `supabase/migrations/0002_safety.sql` run on the live database (report, block, private invite codes)
 - [x] `supabase/migrations/0003_reps.sql` run on the live database
 - [x] Website uploaded again: the privacy page covers GPS and battle videos
+- [ ] Website uploaded with the Health Connect text
+- [ ] Health Connect tested on a phone with a watch or fitness app
 - [ ] GPS run and battle video tested on a phone
 - [x] Website uploaded with `/delete-account`
 - [ ] App tested on a phone: Google sign-in, email sign-in, food scan, invite link, challenge, report, block, delete account

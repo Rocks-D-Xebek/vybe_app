@@ -18,7 +18,11 @@
         "backgroundColor": "#0A0A10"
       },
       "permissions": [
-        "CAMERA"
+        "CAMERA",
+        "android.permission.health.READ_STEPS",
+        "android.permission.health.READ_EXERCISE",
+        "android.permission.health.READ_SLEEP",
+        "android.permission.health.READ_WEIGHT"
       ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
@@ -68,6 +72,14 @@
           "locationWhenInUsePermission": "VYBE uses your location to measure your run, walk or ride.",
           "isAndroidForegroundServiceEnabled": true,
           "motionUsagePermission": false
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
         }
       ]
     ],

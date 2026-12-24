@@ -33,6 +33,7 @@ jobs:
         M=$(find android/app/build/intermediates -path '*release*' -name AndroidManifest.xml | grep -E 'merged_manifest' | head -1)
         echo "::notice title=SDK::$(grep -oE '(target|min)SdkVersion="[0-9]+"' "$M" | sort -u | tr '\n' ' ')"
         echo "::notice title=Permissions::$(grep -oE 'uses-permission[^>]*android:name="[^"]+"' "$M" | grep -oE '"[^"]+"' | tr -d '"' | sort -u | tr '\n' ' ')"
+        echo "::notice title=Health privacy link::$(grep -cE 'healthprivacy.(PrivacyActivity|ViewPermissionUsageActivity)"' "$M") lines"
         mkdir -p x && unzip -qo "$AAB" 'base/lib/*64*/*.so' -d x
         BAD=$(for f in $(find x -name '*.so'); do readelf -lW "$f" | awk -v f="$(basename "$f")" '$1=="LOAD" && $NF!="0x4000" && $NF!="0x10000" {print f; exit}'; done | sort -u | tr '\n' ' ')
         echo "::notice title=16KB pages, files that fail::${BAD:-none}"

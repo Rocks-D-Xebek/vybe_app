@@ -16,6 +16,7 @@ import { toUploadBase64 } from '../../src/lib/image';
 import { CHALLENGES } from '../../src/lib/challenges';
 import { ensurePermission, applyReminders } from '../../src/lib/reminders';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { HealthCard } from '../../src/components/HealthCard';
 import { useAuth, OWNER_KEY } from '../../src/store/Auth';
 import { cloudReady, rpc } from '../../src/lib/supabase';
 import { myBlocks, unblockUser } from '../../src/lib/social';
@@ -263,6 +264,8 @@ export default function Profile() {
           </View>
         ))}
       </View>
+
+      <HealthCard />
 
       {/* Theme */}
       <View style={card(colors)}>

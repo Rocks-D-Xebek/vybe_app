@@ -1,3 +1,4 @@
+import { HealthData, mergeHealth } from '../lib/healthMap';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { dayKey, mealCategoryByHour, MealSlot } from '../lib/dates';
@@ -54,6 +55,7 @@ interface Persisted {
   workouts: Workout[]; dayLogs: Record<string, DayLog>; profile: Profile; favourites: FavMeal[];
   challenges: ChallengeJoin[]; avatar: AvatarChoice; bannerUri: string | null; premium: boolean;
   plan: Plan | null; planStartedAt: number | null; planChat: ChatMsg[]; reminders: Reminders; openDays: string[];
+  stepsByDay: Record<string, number>; healthConnected: boolean;   // from Health Connect
   removed: string[];     // ids of deleted meals/workouts, so an old cloud backup can't bring them back
   customFoods: Food[];   // foods Mr. Vyb looked up, cached for instant reuse
 }
@@ -61,7 +63,7 @@ interface Persisted {
 const DEFAULTS: Persisted = {
   onboarded: false, meals: [], waterByDay: {}, weights: [], workouts: [], dayLogs: {}, profile: DEFAULT_PROFILE,
   favourites: [], challenges: [], avatar: { kind: 'initial' }, bannerUri: null, premium: false,
-  plan: null, planStartedAt: null, planChat: [], reminders: { water: false, meals: false, plan: false }, openDays: [], customFoods: [], removed: [],
+  plan: null, planStartedAt: null, planChat: [], reminders: { water: false, meals: false, plan: false }, openDays: [], customFoods: [], removed: [], stepsByDay: {}, healthConnected: false,
 };
 
 type State = Persisted & {
@@ -77,6 +79,7 @@ type State = Persisted & {
   addWorkout: (w: Omit<Workout, 'id' | 'at'>) => void;
   removeWorkout: (id: string) => void;
   setDayLog: (patch: DayLog, key?: string) => void;
+  importHealth: (h: HealthData) => void;
   updateProfile: (p: Partial<Profile>) => void;
   totalsFor: (key: string) => { calories: number; protein: number; carbs: number; fat: number; fiber: number; sugar: number; sodium: number };
   todayMeals: () => Meal[];
@@ -113,6 +116,7 @@ function mergeData(d: Persisted, remote: Partial<Persisted>, cloudProfile = fals
     workouts: kept(byId(r.workouts, d.workouts, w => w.id)),
     weights: byId(r.weights, d.weights, w => String(w.at)).sort((a, b) => b.at - a.at),
     waterByDay: maxRec(r.waterByDay, d.waterByDay),
+    stepsByDay: maxRec(r.stepsByDay, d.stepsByDay),
     dayLogs: { ...(r.dayLogs ?? {}), ...d.dayLogs },
     favourites: byId(r.favourites, d.favourites, f => f.id),
     customFoods: byId(r.customFoods, d.customFoods, f => f.id),
@@ -229,6 +233,11 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     addWorkout: w => setData(d => ({ ...d, workouts: [{ ...w, id: uid(), at: Date.now() }, ...d.workouts].slice(0, 1000) })),
     removeWorkout: id => setData(d => ({ ...d, workouts: d.workouts.filter(w => w.id !== id), removed: [...d.removed, id].slice(-500) })),
     setDayLog: (patch, key = dayKey()) => setData(d => ({ ...d, dayLogs: { ...d.dayLogs, [key]: { ...d.dayLogs[key], ...patch } } })),
+    importHealth: h => setData(d => {
+      const next = mergeHealth(d, h);
+      const newest = next.weights[0];
+      return newest && newest.at !== d.weights[0]?.at ? { ...next, profile: { ...d.profile, currentWeightKg: newest.kg } } : next;
+    }),
     updateProfile: pr => setData(d => ({ ...d, profile: { ...d.profile, ...pr } })),
     totalsFor: key => mealsOn(key).reduce((t, m) => ({
       calories: t.calories + m.totalCalories, protein: t.protein + m.proteinG, carbs: t.carbs + m.carbsG,
