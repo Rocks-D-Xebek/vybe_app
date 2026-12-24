@@ -33,6 +33,9 @@ Measure your distance and pace, even with your phone locked. Results go straight
 WATCHES AND HEALTH APPS
 Connect Health Connect to bring in steps, workouts, sleep and weight from apps that share with it.
 
+REMINDERS THAT KNOW YOUR DAY
+Switch on reminders that show the calories, protein and water you have left, and your duel score.
+
 BADGES AND LEVELS
 Win 3D badges for challenges and duels. Take them from Bronze to Silver, Gold and Diamond.
 
@@ -59,7 +62,7 @@ Help: support@govybe.fit
 
 ```
 VYBE PREMIUM
-Get a personal AI food and workout plan, challenge anyone in any country, create group battles, get reminders written from your own numbers and play without monthly limits. Premium is a subscription billed through Google Play. Cancel any time in Play Store > Payments & subscriptions.
+Get a personal AI food and workout plan, challenge anyone in any country, create group battles and play without monthly limits. Premium is a subscription billed through Google Play. Cancel any time in Play Store > Payments & subscriptions.
 ```
 
 **Graphics in this folder:** `icon-512.png`, `feature-graphic-1024x500.png`.

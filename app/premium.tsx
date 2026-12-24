@@ -9,6 +9,7 @@ import { useAuth } from '../src/store/Auth';
 import { ScreenHeader } from '../src/components/ui';
 import { GradientButton } from '../src/components/GradientButton';
 import { IMG } from '../src/lib/images';
+import { PERSONAL_FOR_ALL } from '../src/lib/personal';
 import { billingReady, getPackages, buy, restore } from '../src/lib/purchases';
 
 const PERKS: [string, string, string][] = [
@@ -16,7 +17,7 @@ const PERKS: [string, string, string][] = [
   ['earth', 'Challenge anyone, anywhere', 'Not just friends: any VYBE user in any country'],
   ['account-group', 'Group battles', 'Squad challenges of any size; invite free friends as guests'],
   ['infinity', 'Unlimited challenges', 'No monthly national or international limits'],
-  ['bell-ring', 'Personal reminders', 'Your own numbers: calories, protein and water left, and duel scores'],
+  ...(PERSONAL_FOR_ALL ? [] : [['bell-ring', 'Personal reminders', 'Your own numbers: calories, protein and water left, and duel scores'] as [string, string, string]]),
   ['crown', 'Gold crown', 'Stand out on every leaderboard'],
 ];
 

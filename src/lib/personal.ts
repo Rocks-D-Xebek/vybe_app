@@ -1,5 +1,8 @@
-// Premium reminders: written from the person's own numbers. No phone code here, so it can be tested on a computer.
+// Personal reminders: written from the person's own numbers. No phone code here, so it can be tested on a computer.
 import { SLOTS, dayKey } from './dates';
+
+/** Everyone gets these until Premium can be bought. Then set to false to make them Premium only. */
+export const PERSONAL_FOR_ALL: boolean = true;
 
 export interface Nudge { id: string; at: Date; title: string; body: string }
 export interface DuelInfo { title: string; rival: string; mine: number; theirs: number; metric: string }

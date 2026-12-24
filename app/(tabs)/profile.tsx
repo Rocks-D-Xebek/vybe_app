@@ -15,6 +15,7 @@ import { api } from '../../src/lib/api';
 import { toUploadBase64 } from '../../src/lib/image';
 import { badgeCounts, badgeInfo, tierOf } from '../../src/lib/challenges';
 import { clearMyPhotos } from '../../src/lib/feed';
+import { PERSONAL_FOR_ALL } from '../../src/lib/personal';
 import { ensurePermission } from '../../src/lib/reminders';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { HealthCard } from '../../src/components/HealthCard';
@@ -72,6 +73,7 @@ export default function Profile() {
     setMaking(false);
   }
 
+  const personal = PERSONAL_FOR_ALL || auth.isPremium;
   async function toggleReminder(key: keyof Reminders, value: boolean) {
     if (Platform.OS === 'web') { Alert.alert('Phone only', 'Reminders work in the app on your phone.'); return; }
     if (value && !(await ensurePermission())) { Alert.alert('Notifications are off', 'Allow notifications for VYBE in your phone settings.'); return; }
@@ -252,11 +254,11 @@ export default function Profile() {
       <View style={card(colors)}>
         <Text style={title(colors)}>Smart reminders</Text>
         <Text style={{ color: colors.sub, fontSize: 13, lineHeight: 19, marginBottom: 4 }}>
-          {auth.isPremium ? '👑 Personal: written from your own numbers, and skipped once you have logged.' : 'Premium reminders show what you have left today, like "1,240 kcal and 62 g protein".'}
+          {personal ? 'Written from your own numbers, and skipped once you have logged.' : 'Premium reminders show what you have left today, like "1,240 kcal and 62 g protein".'}
         </Text>
         {([['water', 'Water breaks', '5 gentle nudges between 10 AM and 7 PM'], ['meals', 'Meal logging', 'Breakfast, snacks, lunch & dinner (5 a day)'],
           ['plan', "Today's plan step", '7 AM, when you have a plan'],
-          ...(auth.isPremium ? [['duels', 'Duel updates', '6 PM, when a duel is running'] as const] : [])] as const).map(([k, l, d]) => (
+          ...(personal ? [['duels', 'Duel updates', '6 PM, when a duel is running'] as const] : [])] as const).map(([k, l, d]) => (
           <View key={k} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8 }}>
             <View style={{ flex: 1 }}>
               <Text style={{ color: colors.text, fontWeight: '700' }}>{l}</Text>

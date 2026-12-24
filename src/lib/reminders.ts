@@ -39,11 +39,11 @@ function plan(list: Planned[]) {
   return queue;
 }
 
-/** Premium: one reminder per time, written from the person's own numbers */
+/** Personal: one reminder per time, written from the person's own numbers */
 export const applyNudges = (list: Nudge[]) =>
   plan(list.map(n => ({ ...n, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at } })));
 
-/** Everyone else: the same texts every day */
+/** Fixed: the same texts every day */
 export function applyReminders(r: Reminders, name: string, planTitle?: string) {
   const jobs: Planned[] = [];
   const add = (title: string, body: string, hour: number, minute: number) =>

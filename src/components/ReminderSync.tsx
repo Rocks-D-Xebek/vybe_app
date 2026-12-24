@@ -1,16 +1,17 @@
-// Keeps the phone's reminders up to date. Premium reminders use the latest numbers, so they are planned again after each change.
+// Keeps the phone's reminders up to date. Personal reminders use the latest numbers, so they are planned again after each change.
 import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { useApp } from '../store/AppStore';
 import { useAuth } from '../store/Auth';
 import { dayKey } from '../lib/dates';
-import { DuelInfo, personalNudges } from '../lib/personal';
+import { DuelInfo, PERSONAL_FOR_ALL, personalNudges } from '../lib/personal';
 import { applyNudges, applyReminders } from '../lib/reminders';
 import { myChallenges } from '../lib/social';
 
 export function ReminderSync() {
   const app = useApp();
   const { isPremium, session } = useAuth();
+  const personal = PERSONAL_FOR_ALL || isPremium;
   const me = session?.user.id;
   const [opened, setOpened] = useState(0);
   const [duel, setDuel] = useState<DuelInfo | null>(null);
@@ -23,22 +24,22 @@ export function ReminderSync() {
   }, []);
 
   useEffect(() => {
-    if (!isPremium || !me || !r.duels) { setDuel(null); return; }
+    if (!personal || !me || !r.duels) { setDuel(null); return; }
     myChallenges(me).then(list => {
       const x = list.filter(l => l.c.kind === 'duel' && l.c.status === 'active' && Date.parse(l.c.ends_at ?? '') > Date.now())
         .sort((a, b) => Date.parse(a.c.ends_at!) - Date.parse(b.c.ends_at!))[0];
       const mine = x?.members.find(m => m.user_id === me), rival = x?.members.find(m => m.user_id !== me);
       setDuel(x && mine && rival ? { title: x.c.title, rival: rival.profile?.display_name ?? 'Your rival', mine: mine.progress, theirs: rival.progress, metric: x.c.metric } : null);
     }).catch(() => {});
-  }, [isPremium, me, r.duels, opened]);
+  }, [personal, me, r.duels, opened]);
 
   // Same fixed reminders every day
   useEffect(() => {
-    if (Platform.OS !== 'web' && !isPremium) applyReminders(r, name, app.plan?.title);
-  }, [isPremium, r, name, app.plan?.title]);
+    if (Platform.OS !== 'web' && !personal) applyReminders(r, name, app.plan?.title);
+  }, [personal, r, name, app.plan?.title]);
 
   useEffect(() => {
-    if (Platform.OS === 'web' || !isPremium) return;
+    if (Platform.OS === 'web' || !personal) return;
     const t = setTimeout(() => {
       const key = dayKey(), eaten = app.totalsFor(key);
       applyNudges(personalNudges({
@@ -49,7 +50,7 @@ export function ReminderSync() {
       }));
     }, 1500);
     return () => clearTimeout(t);
-  }, [isPremium, r, name, app.meals, app.waterByDay, app.workouts, app.challenges, app.targets, app.plan, duel, opened]);
+  }, [personal, r, name, app.meals, app.waterByDay, app.workouts, app.challenges, app.targets, app.plan, duel, opened]);
 
   return null;
 }
