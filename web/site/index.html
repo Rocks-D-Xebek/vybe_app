@@ -17,6 +17,12 @@
   main{max-width:860px;margin:0 auto;padding:24px 16px 60px}h1{font-size:30px;margin:8px 0 4px}h2{margin-top:30px;font-size:20px;color:var(--lime)}
   .muted{color:var(--sub);font-size:14px}.card{background:var(--card);border:1px solid #222;border-radius:18px;padding:18px;margin:16px 0}
   ul{padding-left:20px}li{margin:4px 0}footer{text-align:center;color:var(--sub);font-size:13px;padding:30px 16px;border-top:1px solid #222}
+  #notify{border-color:var(--lime)}#notify h2{margin:0 0 4px;color:var(--text);font-size:22px}#notify p{margin:0 0 14px}
+  .row{display:flex;gap:10px;margin:6px 0 14px}.row input{flex:1;min-width:0;font:inherit;color:var(--text);background:var(--bg);border:1px solid #6a6a82;border-radius:12px;padding:12px 14px}
+  button{font:inherit;font-weight:800;background:var(--lime);color:#07070B;border:0;border-radius:12px;padding:12px 20px;cursor:pointer}button:disabled{opacity:.6}
+  input:focus-visible,button:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+  .tick{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px}.tick input{width:20px;height:20px;margin:3px 0 0;flex:none;accent-color:var(--lime)}
+  .hp{position:absolute;left:-9999px}#msg{font-weight:700;margin-top:12px}#msg:empty{display:none}@media(max-width:480px){.row{flex-direction:column}}
 </style>
 </head>
 <body>
@@ -24,6 +30,16 @@
 <nav><a href="/">Home</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></header>
 <main><h1>Eat smarter. Move more. <span style="color:var(--lime)">Move different.</span></h1>
 <p class="muted">VYBE is an AI-powered fitness, nutrition and lifestyle app for Android.</p>
+<form class="card" id="notify" novalidate>
+  <h2>Tell me when it's ready</h2>
+  <p class="muted">VYBE is coming soon on Google Play. Leave your email and we'll let you know.</p>
+  <label for="email">Your email</label>
+  <div class="row"><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required><button>Tell me</button></div>
+  <label class="tick"><input type="checkbox" name="tester"><span>I have an Android phone and want to test VYBE early</span></label>
+  <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+  <div class="muted">We only email you about VYBE's launch and testing. <a href="/privacy">Privacy</a></div>
+  <div id="msg" role="status"></div>
+</form>
 <div class="card">
   <ul>
     <li>📷 Log meals by photo, barcode, nutrition label or just typing: calories, protein, carbs, fat and fibre.</li>
@@ -33,7 +49,25 @@
     <li>💧 Water, workouts, sleep, mood and weight tracking with insights.</li>
   </ul>
 </div>
-<p>Coming soon on Google Play.</p>
 <p class="muted">VYBE gives general fitness information and is not medical advice. Talk to a doctor before big diet or exercise changes.</p></main>
 <footer>© 2026 VYBE · Contact: <a href="mailto:support@govybe.fit">support@govybe.fit</a></footer>
+<script>
+const f = document.getElementById('notify'), msg = document.getElementById('msg'), b = f.querySelector('button');
+f.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!f.email.checkValidity()) { msg.textContent = 'Check your email address.'; f.email.focus(); return; }
+  b.disabled = true; msg.textContent = 'Saving…';
+  try {
+    const r = await fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: f.email.value, tester: f.tester.checked, website: f.website.value }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    msg.textContent = f.tester.checked ? "You're on the list! We'll email you when testing opens." : "You're on the list! We'll email you when VYBE is ready.";
+    f.reset();
+  } catch (err) {
+    msg.textContent = err instanceof TypeError || err instanceof SyntaxError ? "That didn't work. Please try again in a minute." : err.message;
+  }
+  b.disabled = false;
+});
+</script>
 </body></html>
