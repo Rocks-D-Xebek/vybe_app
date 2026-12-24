@@ -6,6 +6,7 @@ import { useFonts, PermanentMarker_400Regular } from '@expo-google-fonts/permane
 import { ThemeProvider, useTheme } from '../src/theme/ThemeContext';
 import { AppStoreProvider, useApp } from '../src/store/AppStore';
 import { AuthProvider } from '../src/store/Auth';
+import { ReminderSync } from '../src/components/ReminderSync';
 import '../src/lib/gps';   // registers the GPS task, so it also works when Android restarts the app
 
 function Root() {
@@ -23,6 +24,7 @@ function Root() {
 
   return (
     <>
+      <ReminderSync />
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'fade_from_bottom' }}>
         <Stack.Screen name="index" />

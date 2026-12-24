@@ -59,7 +59,7 @@ Help: support@govybe.fit
 
 ```
 VYBE PREMIUM
-Get a personal AI food and workout plan, challenge anyone in any country, create group battles and play without monthly limits. Premium is a subscription billed through Google Play. Cancel any time in Play Store > Payments & subscriptions.
+Get a personal AI food and workout plan, challenge anyone in any country, create group battles, get reminders written from your own numbers and play without monthly limits. Premium is a subscription billed through Google Play. Cancel any time in Play Store > Payments & subscriptions.
 ```
 
 **Graphics in this folder:** `icon-512.png`, `feature-graphic-1024x500.png`.

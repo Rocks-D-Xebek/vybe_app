@@ -31,7 +31,7 @@ export interface DayLog { sleepHrs?: number; mood?: Mood }
 export interface FavMeal { id: string; name: string; items: MealItem[] }
 export interface ChallengeJoin { id: string; joinedAt: number; completedAt?: number }
 export type AvatarChoice = { kind: 'initial' } | { kind: 'preset'; index: number } | { kind: 'photo'; uri: string };
-export interface Reminders { water: boolean; meals: boolean; plan: boolean }
+export interface Reminders { water: boolean; meals: boolean; plan: boolean; duels: boolean }
 export type ChatMsg = { role: 'user' | 'model'; text: string };
 
 export interface Profile {
@@ -65,7 +65,7 @@ interface Persisted {
 const DEFAULTS: Persisted = {
   onboarded: false, meals: [], waterByDay: {}, weights: [], workouts: [], dayLogs: {}, profile: DEFAULT_PROFILE,
   favourites: [], challenges: [], avatar: { kind: 'initial' }, bannerUri: null, premium: false,
-  plan: null, planStartedAt: null, planChat: [], reminders: { water: false, meals: false, plan: false }, openDays: [], customFoods: [], removed: [], stepsByDay: {}, healthConnected: false,
+  plan: null, planStartedAt: null, planChat: [], reminders: { water: false, meals: false, plan: false, duels: false }, openDays: [], customFoods: [], removed: [], stepsByDay: {}, healthConnected: false,
   duelWins: [], feedRulesOk: false,
 };
 
