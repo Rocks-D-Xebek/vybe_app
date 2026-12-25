@@ -124,7 +124,7 @@ Supabase, Google Gemini and RevenueCat work for us as service providers, so this
 - [x] Website uploaded again: the privacy page covers GPS and battle videos
 - [x] Website uploaded with the Health Connect text
 - [x] `supabase/migrations/0004_feed.sql` run on the live database (friends' photos)
-- [ ] `supabase/migrations/0007_avatars.sql` run on the live database (AI avatars), and the website uploaded with the avatar and route text
+- [x] `supabase/migrations/0007_avatars.sql` run on the live database (AI avatars), and the website uploaded with the avatar and route text
 - [ ] Live route, race track and AI avatar tested on a phone
 - [x] Website uploaded with the friends' photos text (privacy and terms)
 - [ ] Someone checks Supabase → Table Editor → `post_reports` and `user_reports` every day. To take a photo down, set `hidden` to true in `posts`
